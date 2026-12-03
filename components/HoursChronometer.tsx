@@ -56,10 +56,10 @@ export function HoursChronometer({ cafe }: { cafe: CafeDetail }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line/60 pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-ink">
+            <span className="text-[13px] font-semibold text-ink">
               Today · {DAY_NAMES[today]}
             </span>
-            <span className="text-[10px] text-muted">(PHT · UTC+8)</span>
+            <span className="text-xs text-muted">(PHT · UTC+8)</span>
             <OpenBadge open={cafe.openNow} compact />
           </div>
           <div className="mt-1 text-base font-semibold text-ink tabular-nums">
@@ -104,7 +104,7 @@ export function HoursChronometer({ cafe }: { cafe: CafeDetail }) {
       {/* Daylight Timeline Visualization for Today */}
       {(todayHours.length > 0 || activeYesterdayOvernight) && (
         <div className="space-y-1.5 pt-1" aria-hidden="true">
-          <div className="relative h-4 w-full text-[10px] font-medium text-muted uppercase tracking-wider">
+          <div className="relative h-4 w-full text-xs font-medium text-muted uppercase tracking-wider">
             <span className="absolute left-0">12 AM</span>
             <span className="absolute left-1/4 -translate-x-1/2">6 AM</span>
             <span className="absolute left-1/2 -translate-x-1/2">12 PM</span>
@@ -157,7 +157,7 @@ export function HoursChronometer({ cafe }: { cafe: CafeDetail }) {
       )}
 
       {/* Complete 7-Day Schedule Grid */}
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pt-2 text-xs">
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pt-2 text-[13px]">
         {DAY_NAMES.map((day, idx) => {
           const windows = cafe.hours.filter((h) => h.dayOfWeek === idx);
           const isToday = idx === today;

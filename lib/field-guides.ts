@@ -1,10 +1,12 @@
+export type FieldGuideIconName = "ridge" | "garden" | "beans" | "moon";
+
 export type FieldGuide = {
   id: string;
   slug: string;
   title: string;
   tagline: string;
   description: string;
-  icon: string;
+  icon: FieldGuideIconName;
   badge: string;
   accentColor: string;
   cafeSlugs: string[];
@@ -21,7 +23,7 @@ export const FIELD_GUIDES: FieldGuide[] = [
     tagline: "Volcanic views, open-air ridges, and cool mountain air",
     description:
       "Iconic coffee stops perched along the Tagaytay ridge with sweeping panoramas of Taal Volcano and Lake.",
-    icon: "🌋",
+    icon: "ridge",
     badge: "Tagaytay Ridge",
     accentColor: "#9c4a2f",
     cafeSlugs: [
@@ -42,7 +44,7 @@ export const FIELD_GUIDES: FieldGuide[] = [
     tagline: "Lush botanical courtyards and heritage architecture",
     description:
       "Tucked-away garden estates in Silang surrounded by rare exotic flora, heirloom trees, and artisan roasts.",
-    icon: "🌿",
+    icon: "garden",
     badge: "Silang Sanctuaries",
     accentColor: "#3b5e43",
     cafeSlugs: [
@@ -63,7 +65,7 @@ export const FIELD_GUIDES: FieldGuide[] = [
     tagline: "The cradle of Philippine Liberica and farm cooperatives",
     description:
       "Journey through the coffee capital of Amadeo to taste authentic single-origin Liberica and historic community roasteries.",
-    icon: "☕",
+    icon: "beans",
     badge: "Amadeo Coffee Capital",
     accentColor: "#6f4325",
     cafeSlugs: [
@@ -84,7 +86,7 @@ export const FIELD_GUIDES: FieldGuide[] = [
     tagline: "High-speed Wi-Fi, abundant outlets, and midnight brewing",
     description:
       "Remote-work retreats and midnight pitstops that stay open late or around the clock for night-owl drives.",
-    icon: "🌙",
+    icon: "moon",
     badge: "Night Owl Nooks",
     accentColor: "#24334a",
     cafeSlugs: [

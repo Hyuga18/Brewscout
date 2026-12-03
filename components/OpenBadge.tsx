@@ -7,7 +7,7 @@ type Props = {
 export function OpenBadge({ open, compact = false, className = "" }: Props) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold select-none border transition-colors ${
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold select-none border transition-colors ${
         open
           ? "border-open/30 bg-open-bg text-open shadow-2xs"
           : "border-line bg-surface text-muted"

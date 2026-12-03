@@ -9,8 +9,8 @@ test.describe("Accessibility (WCAG 2.1 AA) & Keyboard QA Suite", () => {
   test("Pressing '/' focuses the search input", async ({ page }) => {
     const searchInput = page.getByRole("searchbox", { name: /search cafés/i });
     
-    // Ensure input is not focused
-    await page.locator("body").click();
+    // Ensure input is not focused (click top-left away from mobile sheet center)
+    await page.locator("header").click({ position: { x: 8, y: 8 } });
     await expect(searchInput).not.toBeFocused();
 
     // Press '/'

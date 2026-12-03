@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist } from "next/font/google";
 import Link from "next/link";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,11 +21,11 @@ export const metadata: Metadata = {
   description:
     "An independent, opinionated spatial guide to the best third-wave, specialty, and homegrown cafés in Cavite, Philippines.",
   manifest: "/manifest.webmanifest",
-  metadataBase: new URL("https://brewscout.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   openGraph: {
     type: "website",
     locale: "en_PH",
-    url: "https://brewscout.vercel.app",
+    url: SITE_URL,
     siteName: "Brewscout",
     title: "Brewscout · Cavite Coffee Gazetteer",
     description:
@@ -79,11 +80,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
 
         {/* Editorial Masthead Header */}
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-line bg-paper px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-paper px-3 sm:px-6">
+          <div className="flex min-w-0 items-center">
             <Link
               href="/"
-              className="group flex items-center gap-2 font-display text-xl text-espresso tracking-tight transition-transform hover:opacity-90 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
+              className="group inline-flex min-h-[44px] items-center gap-1.5 sm:gap-2 font-display text-lg sm:text-xl text-espresso tracking-tight transition-opacity hover:opacity-90 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
             >
               {/* Compass / Scout Emblem */}
               <svg
@@ -104,22 +105,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </div>
 
-          <nav aria-label="Main navigation" className="flex items-center gap-2.5 sm:gap-5 text-xs sm:text-sm font-medium">
+          <nav aria-label="Main navigation" className="flex shrink-0 items-center gap-1 sm:gap-4 text-[13px] sm:text-sm font-medium">
             <Link
               href="/#guides"
-              className="hidden sm:inline-block text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+              className="hidden sm:inline-flex min-h-[44px] items-center px-2 text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
             >
               Field Guides
             </Link>
             <Link
               href="/about"
-              className="text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+              className="inline-flex min-h-[44px] items-center px-1.5 sm:px-2 text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
             >
               About
             </Link>
             <Link
               href="/explore"
-              className="inline-flex items-center gap-1.5 rounded-full bg-espresso px-3 py-1.5 text-xs font-semibold text-paper shadow-2xs hover:bg-ink transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1 sm:gap-1.5 rounded-full bg-espresso px-3 sm:px-3.5 py-2 text-[13px] font-semibold text-paper shadow-2xs hover:bg-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0"
             >
               <span>Explorer Map</span>
               <span aria-hidden="true">→</span>

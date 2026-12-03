@@ -4,7 +4,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CafeCard } from "./CafeCard";
 import { CafeMap } from "./CafeMap";
-import { FilterBar } from "./FilterBar";
+import { FilterBar, type RegionOption } from "./FilterBar";
+import { RegionPills } from "./MobileFilterSheet";
 import {
   type Filters,
   createFilterPredicate,
@@ -24,7 +25,7 @@ type Props = {
 
 type SheetSnap = "peek" | "mid" | "full";
 
-const CAVITE_REGIONS = [
+const CAVITE_REGIONS: RegionOption[] = [
   { label: "All Cavite", cities: [] },
   { label: "Tagaytay & Silang", cities: ["Tagaytay", "Silang", "Alfonso", "Amadeo", "Mendez"] },
   { label: "Dasmariñas", cities: ["Dasmariñas"] },
@@ -33,10 +34,27 @@ const CAVITE_REGIONS = [
 ];
 
 const SNAP_CLASSES: Record<SheetSnap, string> = {
-  peek: "max-lg:h-[104px]",
-  mid: "max-lg:h-[50dvh]",
-  full: "max-lg:h-[88dvh]",
+  peek: "max-lg:h-[calc(150px+env(safe-area-inset-bottom))]",
+  mid: "max-lg:h-[60dvh]",
+  full: "max-lg:h-[90dvh]",
 };
+
+function getSnapHeights(viewportH: number): Record<SheetSnap, number> {
+  const usable = Math.max(320, viewportH - 56);
+  return {
+    peek: 150,
+    mid: Math.round(viewportH * 0.6),
+    full: Math.min(usable, Math.round(viewportH * 0.9)),
+  };
+}
+
+function rubberband(overshoot: number, dimension: number, constant = 0.45): number {
+  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+}
+
+function projectVelocity(velocityPxPerSec: number, decelerationRate = 0.99): number {
+  return ((velocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
+}
 
 export function Explorer({ cafes, tags }: Props) {
   const searchParams = useSearchParams();
@@ -49,13 +67,21 @@ export function Explorer({ cafes, tags }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>("mid");
-  const [mobileView, setMobileView] = useState<"map" | "list">("list");
+  const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
 
   const sheetRef = useRef<HTMLElement>(null);
-  const touchStartY = useRef<number | null>(null);
-  const hasSwipedRef = useRef(false);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startHeight: number;
+    moved: boolean;
+    samples: { y: number; t: number }[];
+  } | null>(null);
+  const suppressClickRef = useRef(false);
 
   const { savedSet, count: savedCount } = useScoutlist();
+
+  const mobileView: "map" | "list" = sheetSnap === "peek" ? "map" : "list";
 
   const setFilters = useCallback(
     (next: Filters) => {
@@ -77,6 +103,19 @@ export function Explorer({ cafes, tags }: Props) {
       guide: null,
     });
   }, [filters, setFilters]);
+
+  const resetAllFiltersAndSort = useCallback(() => {
+    setFilters({
+      query: "",
+      city: null,
+      tags: [],
+      maxPrice: null,
+      openNow: false,
+      nearMe: false,
+      savedOnly: false,
+      guide: null,
+    });
+  }, [setFilters]);
 
   // Request user geolocation on "near me" toggle
   useEffect(() => {
@@ -129,9 +168,6 @@ export function Explorer({ cafes, tags }: Props) {
 
   const selectFromMap = useCallback((id: string) => {
     setSelectedId(id || null);
-    if (id) {
-      setSheetSnap("mid");
-    }
   }, []);
 
   const handleCardSelect = useCallback((id: string) => {
@@ -142,46 +178,103 @@ export function Explorer({ cafes, tags }: Props) {
     setHoveredId(id);
   }, []);
 
-  // Touch gesture handlers for mobile bottom sheet
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartY.current = e.touches[0].clientY;
+  // 1:1 Pointer Events drag tracking with momentum projection & rubber-banding
+  const handleDragPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const sheetEl = sheetRef.current;
+    if (!sheetEl) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const startHeight = sheetEl.getBoundingClientRect().height;
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startHeight,
+      moved: false,
+      samples: [{ y: e.clientY, t: performance.now() }],
+    };
   };
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartY.current == null) return;
-    const deltaY = e.changedTouches[0].clientY - touchStartY.current;
-    touchStartY.current = null;
-    if (Math.abs(deltaY) > 30) {
-      hasSwipedRef.current = true;
-      setTimeout(() => {
-        hasSwipedRef.current = false;
-      }, 300);
-      if (deltaY < -30) {
-        setSheetSnap((curr) => (curr === "peek" ? "mid" : "full"));
-        setMobileView("list");
-      } else if (deltaY > 30) {
-        setSheetSnap((curr) => {
-          const next = curr === "full" ? "mid" : "peek";
-          if (curr === "mid") setMobileView("map");
-          return next;
-        });
+  const handleDragPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const deltaY = drag.startY - e.clientY;
+    if (!drag.moved && Math.abs(deltaY) < 8) return;
+    drag.moved = true;
+
+    const now = performance.now();
+    drag.samples.push({ y: e.clientY, t: now });
+    if (drag.samples.length > 5) drag.samples.shift();
+
+    const snaps = getSnapHeights(window.innerHeight);
+    const rawHeight = drag.startHeight + deltaY;
+    let clampedHeight = rawHeight;
+    if (rawHeight < snaps.peek) {
+      clampedHeight = snaps.peek - rubberband(snaps.peek - rawHeight, 120);
+    } else if (rawHeight > snaps.full) {
+      clampedHeight = snaps.full + rubberband(rawHeight - snaps.full, 120);
+    }
+    setDragHeightPx(Math.round(clampedHeight));
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragStateRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    if (!drag.moved) {
+      setDragHeightPx(null);
+      return;
+    }
+
+    suppressClickRef.current = true;
+    setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 250);
+
+    const snaps = getSnapHeights(window.innerHeight);
+    const first = drag.samples[0];
+    const last = drag.samples[drag.samples.length - 1];
+    const dt = Math.max(16, last.t - first.t);
+    // Upward drag = positive height velocity (px/sec)
+    const velocity = ((first.y - last.y) / dt) * 1000;
+    const currentH = drag.startHeight + (drag.startY - e.clientY);
+    const projectedH = currentH + projectVelocity(velocity);
+
+    const entries: [SheetSnap, number][] = [
+      ["peek", snaps.peek],
+      ["mid", snaps.mid],
+      ["full", snaps.full],
+    ];
+    let bestSnap: SheetSnap = "mid";
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (const [snap, h] of entries) {
+      const dist = Math.abs(projectedH - h);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestSnap = snap;
       }
     }
+    setDragHeightPx(null);
+    setSheetSnap(bestSnap);
   };
 
   const handleDragHandleClick = () => {
-    if (hasSwipedRef.current) {
-      hasSwipedRef.current = false;
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
       return;
     }
     setSheetSnap((c) => (c === "peek" ? "mid" : c === "mid" ? "full" : "peek"));
   };
 
-  // Friendly human-readable region label
   const activeRegion = CAVITE_REGIONS.find(
     (r) => r.cities.length > 0 && r.cities.join(",") === filters.city,
   );
   const displayCity = activeRegion ? activeRegion.label : filters.city;
+
+  const isPeeking = sheetSnap === "peek" && dragHeightPx === null;
 
   return (
     <div
@@ -192,105 +285,98 @@ export function Explorer({ cafes, tags }: Props) {
       <h1 className="sr-only">Cavite Specialty Coffee Gazetteer</h1>
       <a
         href="#cafe-directory-feed"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-espresso focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-paper focus:shadow-md"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-espresso focus:px-4 focus:py-2 text-xs font-semibold text-paper shadow-md"
       >
         Skip map to café list
       </a>
 
-      {/* DOM ORDER 1: Directory Sidebar (visually on left on desktop, natural reading order for screen readers & Tab flow) */}
+      {/* DOM ORDER 1: Directory Sidebar / Mobile Bottom Sheet */}
       <section
         id="cafe-directory-feed"
         ref={sheetRef}
         tabIndex={-1}
         aria-label="Café directory"
-        style={{ maxHeight: "calc(100dvh - 3.5rem)" }}
-        className={`fixed inset-x-0 bottom-0 z-20 flex flex-col min-h-0 rounded-t-3xl bg-paper shadow-[0_-12px_32px_rgba(31,22,16,0.12)] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] focus:outline-none lg:static lg:mt-0 lg:w-[480px] lg:h-full lg:flex-none lg:overflow-hidden lg:rounded-none lg:border-r lg:border-line lg:shadow-none ${SNAP_CLASSES[sheetSnap]}`}
+        style={
+          dragHeightPx !== null
+            ? { height: `${dragHeightPx}px`, maxHeight: "calc(100dvh - 3.5rem)" }
+            : { maxHeight: "calc(100dvh - 3.5rem)" }
+        }
+        className={`fixed inset-x-0 bottom-0 z-20 flex flex-col min-h-0 rounded-t-3xl bg-paper shadow-[0_-12px_32px_rgba(31,22,16,0.12)] focus:outline-none lg:static lg:mt-0 lg:w-[468px] lg:h-full lg:flex-none lg:overflow-hidden lg:rounded-none lg:border-r lg:border-line lg:shadow-none ${
+          dragHeightPx !== null
+            ? "transition-none"
+            : `transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${SNAP_CLASSES[sheetSnap]}`
+        }`}
       >
         <h2 className="sr-only">Curated Directory Results</h2>
 
-        {/* Pinned Bottom Sheet Header & Filters (stays visible when scrolling feed) */}
-        <div className="shrink-0 px-4 pt-2">
-          {/* Mobile Tactile Drag Handle */}
+        {/* Pinned Sheet Header & Filters */}
+        <div className="shrink-0 px-4 pt-0.5">
+          {/* Mobile Tactile Drag Handle — 44px touch target, 1:1 Pointer drag + click cycle */}
           <button
             type="button"
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
+            onPointerDown={handleDragPointerDown}
+            onPointerMove={handleDragPointerMove}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
             onClick={handleDragHandleClick}
             style={{ touchAction: "none" }}
-            className="mx-auto mb-2 flex h-8 w-full cursor-grab items-center justify-center active:cursor-grabbing lg:hidden"
+            className="mx-auto -mb-1 flex h-11 w-full cursor-grab items-center justify-center active:cursor-grabbing lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full"
             aria-label="Toggle drawer height"
             aria-expanded={sheetSnap !== "peek"}
           >
-            <div className="h-1.5 w-12 rounded-full bg-ink/20 active:bg-ink/40 transition-colors" />
+            <div className="h-1.5 w-12 rounded-full bg-ink/25 active:bg-ink/45 transition-colors" />
           </button>
 
           {/* Desktop Editorial Field Stats */}
-          <div className="hidden lg:flex items-center justify-between border-b border-line/60 pb-3 mb-3.5 text-xs text-muted font-medium">
-            <div className="flex items-center gap-3">
+          <div className="hidden lg:flex items-center justify-between border-b border-line/60 pb-2.5 mb-3 text-[13px] text-muted font-medium">
+            <div className="flex items-center gap-2.5">
               <span className="flex items-center gap-1.5 text-ink">
-                <span className="size-2 rounded-full bg-accent" />
-                <strong className="tabular-nums font-semibold">{stats.total}</strong> Verified Cafés
+                <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
+                <strong className="tabular-nums font-semibold">{stats.total}</strong> Cafés
               </span>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <span className="flex items-center gap-1.5 text-open">
-                <span className="size-1.5 rounded-full bg-open" />
-                <strong className="tabular-nums font-semibold">{stats.openNow}</strong> Open Now
+                <span className="size-1.5 rounded-full bg-open" aria-hidden="true" />
+                <strong className="tabular-nums font-semibold">{stats.openNow}</strong> Open now
               </span>
               {stats.avgPrice && (
                 <>
-                  <span>·</span>
-                  <span className="tabular-nums">Avg Latte ₱{stats.avgPrice}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">Avg ₱{stats.avgPrice}</span>
                 </>
               )}
             </div>
-            <span className="text-[11px] text-muted-light font-medium">Cavite Gazetteer</span>
+            <span className="text-[13px] text-muted-light font-medium">Cavite</span>
           </div>
 
-          {/* Filter Bar with Debounced Search */}
-          <FilterBar
-            filters={filters}
-            cities={cities}
-            tags={tags}
-            locating={locating}
-            savedCount={savedCount}
-            onChange={setFilters}
-          />
+          {/* Filter Bar (Collapsed behind Filters button on mobile, direct on desktop; hidden while peeking map on mobile) */}
+          <div className={isPeeking ? "hidden lg:block" : "block"}>
+            <FilterBar
+              filters={filters}
+              cities={cities}
+              regions={CAVITE_REGIONS}
+              tags={tags}
+              locating={locating}
+              savedCount={savedCount}
+              resultCount={visible.length}
+              onChange={setFilters}
+              onResetAll={resetAllFiltersAndSort}
+            />
+          </div>
 
-          {/* Cavite Micro-Region Pills */}
-          <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none]">
-            {CAVITE_REGIONS.map((region) => {
-              const regionQuery = region.cities.join(",");
-              const isActive =
-                region.cities.length === 0
-                  ? filters.city == null
-                  : filters.city === regionQuery;
-              return (
-                <button
-                  key={region.label}
-                  type="button"
-                  onClick={() => {
-                    if (region.cities.length === 0) {
-                      setFilters({ ...filters, city: null });
-                    } else {
-                      setFilters({ ...filters, city: regionQuery });
-                    }
-                  }}
-                  aria-pressed={isActive}
-                  className={`shrink-0 inline-flex items-center min-h-[36px] rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    isActive
-                      ? "bg-espresso text-paper shadow-2xs font-semibold"
-                      : "bg-surface border border-line text-muted hover:border-ink/30 hover:text-ink"
-                  }`}
-                >
-                  {region.label}
-                </button>
-              );
-            })}
+          {/* Desktop Cavite Micro-Region Pills (Mobile houses these inside the Filters sheet) */}
+          <div className="mt-2 hidden lg:flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none]">
+            <RegionPills
+              regions={CAVITE_REGIONS}
+              activeCity={filters.city}
+              onSelectCity={(city) => setFilters({ ...filters, city })}
+              variant="desktop"
+            />
           </div>
 
           {/* Results Counter & Reset Action */}
-          <div className="mt-3 flex items-center justify-between text-xs text-muted pb-1">
-            <div aria-live="polite" aria-atomic="true">
+          <div className="mt-2 flex items-center justify-between text-[13px] text-muted pb-1.5">
+            <div aria-live="polite" aria-atomic="true" className="truncate pr-2">
               {locationError && filters.nearMe ? `${locationError} ` : ""}
               <strong className="font-semibold text-ink tabular-nums">{visible.length}</strong>{" "}
               {filters.savedOnly
@@ -311,7 +397,7 @@ export function Explorer({ cafes, tags }: Props) {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="font-medium text-espresso underline underline-offset-2 hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex min-h-[44px] lg:min-h-0 -my-3 lg:my-0 shrink-0 items-center px-1 font-medium text-espresso underline underline-offset-2 hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
               >
                 Reset filters
               </button>
@@ -319,10 +405,14 @@ export function Explorer({ cafes, tags }: Props) {
           </div>
         </div>
 
-        {/* Scrollable Feed Area (Decoupled from Header) */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-28 lg:pb-8 [scrollbar-width:thin]">
+        {/* Scrollable Feed Area (Decoupled from Header & Bottom Dock — zero overlap) */}
+        <div
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-4 lg:pb-8 [scrollbar-width:thin] ${
+            isPeeking ? "hidden lg:block" : "block"
+          }`}
+        >
           {visible.length > 0 ? (
-            <ul className="flex flex-col gap-2.5">
+            <ul className="flex flex-col gap-2">
               {visible.map(({ cafe, distance }) => (
                 <CafeCard
                   key={cafe.id}
@@ -336,7 +426,7 @@ export function Explorer({ cafes, tags }: Props) {
               ))}
             </ul>
           ) : filters.savedOnly && savedCount === 0 ? (
-            <div className="mt-6 rounded-3xl border border-dashed border-accent/40 bg-accent/5 p-8 text-center text-sm bg-coord-grid">
+            <div className="mt-4 rounded-2xl border border-dashed border-accent/40 bg-accent/5 p-6 text-center text-sm">
               <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-accent/15 text-accent mb-3">
                 <svg
                   aria-hidden="true"
@@ -349,26 +439,29 @@ export function Explorer({ cafes, tags }: Props) {
                   <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
                 </svg>
               </div>
-              <h3 className="font-display font-semibold text-ink text-base">Your Scoutlist is empty</h3>
-              <p className="mt-1 text-xs text-muted max-w-xs mx-auto leading-relaxed">
-                Tap the bookmark ribbon on any café card or dossier to curate your personal Cavite coffee itinerary.
+              <h3 className="font-display font-semibold text-ink text-base">
+                Your Scoutlist is empty
+              </h3>
+              <p className="mt-1 text-[13px] text-muted max-w-xs mx-auto leading-relaxed">
+                Tap the bookmark ribbon on any café card or dossier to save your Cavite coffee
+                stops.
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-espresso px-4 py-2 text-xs font-semibold text-paper shadow-2xs hover:bg-espresso/90 cursor-pointer transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-espresso px-4 py-2 text-[13px] font-semibold text-paper shadow-2xs hover:bg-espresso/90 cursor-pointer transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Browse all {cafes.length} cafés
               </button>
             </div>
           ) : (
-            <div className="mt-6 rounded-3xl border border-dashed border-line bg-surface/50 p-8 text-center text-sm text-muted bg-coord-grid">
+            <div className="mt-4 rounded-2xl border border-dashed border-line bg-surface/60 p-6 text-center text-sm text-muted">
               <p className="font-semibold text-ink">
                 {filters.savedOnly
                   ? "No saved cafés match your current filters."
                   : "No cafés match your current filters."}
               </p>
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 text-[13px] text-muted">
                 {filters.savedOnly
                   ? `You have ${savedCount} saved ${savedCount === 1 ? "café" : "cafés"}, but none match the selected criteria.`
                   : filters.query.trim()
@@ -379,7 +472,7 @@ export function Explorer({ cafes, tags }: Props) {
                 {filters.savedOnly && savedCount > 0 && (
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-espresso px-4 py-1.5 text-xs font-semibold text-paper shadow-2xs hover:bg-espresso/90 cursor-pointer transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-espresso px-4 py-2 text-[13px] font-semibold text-paper shadow-2xs hover:bg-espresso/90 cursor-pointer transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     onClick={() =>
                       setFilters({
                         query: "",
@@ -399,7 +492,7 @@ export function Explorer({ cafes, tags }: Props) {
                 {hasActiveFilters(filters) && (
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-1.5 text-xs font-semibold text-ink shadow-2xs hover:border-ink/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold text-ink shadow-2xs hover:border-ink/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     onClick={clearFilters}
                   >
                     Clear all filters
@@ -409,10 +502,70 @@ export function Explorer({ cafes, tags }: Props) {
             </div>
           )}
         </div>
+
+        {/* Dedicated Mobile View Switcher Dock — never floats over or covers café cards */}
+        <div className="translucent-bar shrink-0 border-t border-line bg-paper/95 backdrop-blur-md px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden">
+          <div className="mx-auto grid max-w-xs grid-cols-2 gap-1 rounded-full border border-line bg-surface p-1 shadow-2xs">
+            <button
+              type="button"
+              aria-pressed={mobileView === "map"}
+              onClick={() => setSheetSnap("peek")}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                mobileView === "map" ? "bg-espresso text-paper shadow-2xs" : "text-muted hover:text-ink"
+              }`}
+            >
+              <svg
+                className="size-4 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+                <line x1="8" y1="2" x2="8" y2="18" />
+                <line x1="16" y1="6" x2="16" y2="22" />
+              </svg>
+              <span>Map</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={mobileView === "list"}
+              onClick={() => setSheetSnap("mid")}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                mobileView === "list"
+                  ? "bg-espresso text-paper shadow-2xs"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              <svg
+                className="size-4 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+              <span>
+                List (<strong className="tabular-nums font-semibold">{visible.length}</strong>)
+              </span>
+            </button>
+          </div>
+        </div>
       </section>
 
-      {/* DOM ORDER 2: Interactive Vector Map (Desktop Right Column) */}
-      <div style={{ height: "calc(100dvh - 3.5rem)" }} className="absolute inset-0 z-0 lg:relative lg:flex lg:flex-col lg:h-full lg:flex-1 lg:min-w-0">
+      {/* DOM ORDER 2: Interactive Vector Map (Desktop Right Column, Mobile Background) */}
+      <div
+        style={{ height: "calc(100dvh - 3.5rem)" }}
+        className="absolute inset-0 z-0 lg:relative lg:flex lg:flex-col lg:h-full lg:flex-1 lg:min-w-0"
+      >
         <CafeMap
           cafes={visibleCafes}
           selectedId={selectedId}
@@ -420,51 +573,6 @@ export function Explorer({ cafes, tags }: Props) {
           userLocation={nearMeActive ? location : null}
           onSelect={selectFromMap}
         />
-      </div>
-
-      {/* DOM ORDER 3: Mobile View Switcher Pill - Safely Offset Above Home Indicator */}
-      <div className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 lg:hidden pointer-events-auto">
-        <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1 shadow-md">
-          <button
-            type="button"
-            aria-pressed={mobileView === "map"}
-            onClick={() => {
-              setSheetSnap("peek");
-              setMobileView("map");
-            }}
-            className={`flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
-              mobileView === "map" ? "bg-espresso text-paper shadow-2xs" : "text-muted hover:text-ink"
-            }`}
-          >
-            <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
-              <line x1="8" y1="2" x2="8" y2="18" />
-              <line x1="16" y1="6" x2="16" y2="22" />
-            </svg>
-            <span>Map</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={mobileView === "list"}
-            onClick={() => {
-              setSheetSnap("mid");
-              setMobileView("list");
-            }}
-            className={`flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
-              mobileView === "list" ? "bg-espresso text-paper shadow-2xs" : "text-muted hover:text-ink"
-            }`}
-          >
-            <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            <span>List (<strong className="tabular-nums font-semibold">{visible.length}</strong>)</span>
-          </button>
-        </div>
       </div>
     </div>
   );

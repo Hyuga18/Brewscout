@@ -44,8 +44,18 @@ test.describe("Functional & Exploratory QA - Filter & Search Suite", () => {
   });
 
   test("Quick city pill filters correctly (Tagaytay & Silang)", async ({ page }) => {
+    const filtersBtn = page.getByRole("button", { name: /^Filters/i });
+    if (await filtersBtn.isVisible()) {
+      await filtersBtn.click();
+    }
+
     const tagaytayPill = page.getByRole("button", { name: "Tagaytay & Silang" });
     await tagaytayPill.click();
+
+    const showBtn = page.getByRole("button", { name: /^Show \d+ cafés?$/i });
+    if (await showBtn.isVisible()) {
+      await showBtn.click();
+    }
 
     // Verify URL parameter
     await expect(page).toHaveURL(/city=Tagaytay/);

@@ -11,6 +11,11 @@ test.describe("Dossier Navigation Suite (Option 3)", () => {
     // Driving navigation heading
     await expect(page.locator("text=Driving Navigation")).toBeVisible();
 
+    // Compact interactive mini-map renders inside Getting There
+    const miniMap = page.locator("div[aria-label^='Map showing location of']");
+    await expect(miniMap).toBeVisible();
+    await expect(miniMap.locator(".maplibregl-canvas")).toBeVisible({ timeout: 15000 });
+
     // Check Google Maps link
     const googleLink = page.locator("a[aria-label*='Google Maps']");
     await expect(googleLink).toBeVisible();
@@ -36,5 +41,26 @@ test.describe("Dossier Navigation Suite (Option 3)", () => {
 
     // After click, should show copied feedback
     await expect(page.locator("text=Address copied to clipboard!")).toBeVisible();
+  });
+
+  test("Cafés without street address omit filler text and display city + coordinates", async ({
+    page,
+  }) => {
+    await page.goto("/cafe/16th-cent-koffie");
+    await page.waitForSelector("h1");
+
+    await expect(page.locator("text=Verified GPS coordinates available")).toHaveCount(0);
+    await expect(page.locator("text=Tagaytay, Cavite").first()).toBeVisible();
+    await expect(page.locator("text=/\\d+\\.\\d{4}° N, \\d+\\.\\d{4}° E/")).toBeVisible();
+  });
+
+  test("robots.txt and sitemap.xml advertise canonical production URL", async ({ request }) => {
+    const robots = await request.get("/robots.txt");
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain("https://brewscout-hyuga.vercel.app/sitemap.xml");
+
+    const sitemap = await request.get("/sitemap.xml");
+    expect(sitemap.status()).toBe(200);
+    expect(await sitemap.text()).toContain("https://brewscout-hyuga.vercel.app/explore");
   });
 });

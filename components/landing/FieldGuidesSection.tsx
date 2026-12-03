@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FieldGuideIcon } from "@/components/FieldGuideIcon";
 import { FIELD_GUIDES } from "@/lib/field-guides";
 
 export function FieldGuidesSection() {
@@ -42,7 +43,7 @@ export function FieldGuidesSection() {
                     loading="lazy"
                   />
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-paper shadow-2xs backdrop-blur-xs">
-                    <span aria-hidden="true">{guide.icon}</span>
+                    <FieldGuideIcon icon={guide.icon} className="size-3.5 shrink-0 text-brass" />
                     <span>{guide.badge}</span>
                   </div>
                   <div className="absolute bottom-3 right-3 rounded-full bg-paper/90 px-2.5 py-0.5 text-[11px] font-semibold text-espresso shadow-xs backdrop-blur-xs">
