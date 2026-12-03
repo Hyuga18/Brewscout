@@ -1,5 +1,16 @@
 import type { CafeDetail } from "@/lib/cafes";
 
+export const PLACEHOLDER_CAFE_SLUG = "__placeholder__";
+
+export function buildCafeStaticParams(
+  cafes: ReadonlyArray<{ slug: string }>,
+): Array<{ slug: string }> {
+  if (cafes.length === 0) {
+    return [{ slug: PLACEHOLDER_CAFE_SLUG }];
+  }
+  return cafes.map((cafe) => ({ slug: cafe.slug }));
+}
+
 export type Amenity = {
   id: string;
   label: string;

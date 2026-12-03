@@ -35,6 +35,12 @@ test.describe("Data Integrity & Dossier QA Suite", () => {
     await expect(page.locator("text=/Not Found|404/i").first()).toBeVisible();
   });
 
+  test("Placeholder slug renders not-found page", async ({ page }) => {
+    const response = await page.goto("/cafe/__placeholder__");
+    expect([200, 404]).toContain(response?.status());
+    await expect(page.getByRole("heading", { name: /Café not found/i })).toBeVisible();
+  });
+
   test("About page loads cleanly with design system tokens", async ({ page }) => {
     await page.goto("/about");
     await expect(page.locator("h1")).toBeVisible();

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { countMobileSecondaryFilters, type Filters } from "@/components/filters";
+import { buildCafeStaticParams, PLACEHOLDER_CAFE_SLUG } from "@/lib/dossier";
 import { cafesToGeoJson, formatCoords, isValidCoordinates } from "@/lib/geo";
 import { getSiteUrl } from "@/lib/site";
 
@@ -83,5 +84,13 @@ test.describe("Geo, Cluster GeoJSON, Site URL & Mobile Filter Counter Unit Tests
       "https://brewscout-hyuga.vercel.app",
     );
     expect(getSiteUrl("http://localhost:3000///")).toBe("http://localhost:3000");
+  });
+
+  test("buildCafeStaticParams returns cafe slugs when present and placeholder slug when empty", () => {
+    expect(buildCafeStaticParams([])).toEqual([{ slug: PLACEHOLDER_CAFE_SLUG }]);
+    expect(buildCafeStaticParams([{ slug: "cafe-one" }, { slug: "cafe-two" }])).toEqual([
+      { slug: "cafe-one" },
+      { slug: "cafe-two" },
+    ]);
   });
 });
