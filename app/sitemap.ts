@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 import { getCafes } from "@/lib/cafes";
+import { SITE_URL } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cafes = await getCafes();
-  const baseUrl = "https://brewscout.vercel.app";
+  const baseUrl = SITE_URL;
   const buildDate = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

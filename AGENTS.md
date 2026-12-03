@@ -64,3 +64,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   4. Review findings fixed
   5. Open product decisions or pre-existing failures
   6. Suggested branch name
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

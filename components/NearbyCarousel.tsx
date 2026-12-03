@@ -24,7 +24,7 @@ export function NearbyCarousel({ city, nearbyCafes }: Props) {
         </div>
         <Link
           href={`/explore?city=${encodeURIComponent(city || "")}`}
-          className="text-xs font-semibold text-espresso hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+          className="inline-flex min-h-[44px] sm:min-h-[36px] items-center text-[13px] font-semibold text-espresso hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
         >
           View all in {city || "Cavite"} →
         </Link>
@@ -66,14 +66,14 @@ export function NearbyCarousel({ city, nearbyCafes }: Props) {
                   <h3 className="font-display text-base font-semibold text-ink group-hover:text-espresso transition-colors line-clamp-1">
                     {cafe.name}
                   </h3>
-                  <p className="text-xs text-muted mt-0.5 truncate">{cafe.city || "Cavite"}</p>
+                  <p className="text-[13px] text-muted mt-0.5 truncate">{cafe.city || "Cavite"}</p>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-line/40">
+                <div className="mt-3 flex items-center justify-between text-[13px] pt-2 border-t border-line/40">
                   <span className="font-semibold text-espresso tabular-nums">
                     {price ? `${price} latte` : "Specialty"}
                   </span>
-                  <span className="text-[11px] font-medium text-muted-light group-hover:text-espresso transition-colors">
+                  <span className="text-[13px] font-medium text-muted-light group-hover:text-espresso transition-colors">
                     Explore →
                   </span>
                 </div>

@@ -62,6 +62,17 @@ export function hasActiveFilters(filters: Filters): boolean {
   );
 }
 
+/** Counts active filters housed inside the mobile Filters sheet (excludes pinned search and open-now controls). */
+export function countMobileSecondaryFilters(filters: Filters): number {
+  let count = filters.tags.length;
+  if (filters.city) count += 1;
+  if (filters.maxPrice != null) count += 1;
+  if (filters.nearMe) count += 1;
+  if (filters.savedOnly) count += 1;
+  if (filters.guide) count += 1;
+  return count;
+}
+
 /** Precomputes search and city sets once to avoid inner-loop normalization overhead */
 export function createFilterPredicate(
   filters: Filters,

@@ -67,7 +67,7 @@ export function DossierNavigation({ cafe }: Props) {
     <div className="flex flex-col gap-3">
       {/* Live Distance Pill (When location permitted) */}
       {userDistance !== null && (
-        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-muted bg-surface px-3 py-1.5 rounded-xl border border-line">
+        <div className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted bg-surface px-3 py-1.5 rounded-xl border border-line">
           <svg className="size-3.5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
@@ -80,7 +80,7 @@ export function DossierNavigation({ cafe }: Props) {
 
       {/* Primary Navigation Segment */}
       <div className="flex flex-col gap-2">
-        <span className="text-xs font-semibold text-muted">Driving Navigation</span>
+        <span className="text-[13px] font-semibold text-muted">Driving Navigation</span>
         <div className="grid grid-cols-3 gap-2">
           {/* Google Maps */}
           <a
@@ -88,14 +88,14 @@ export function DossierNavigation({ cafe }: Props) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open directions to ${cafe.name} in Google Maps (opens in a new tab)`}
-            className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-surface p-2.5 text-center transition-all hover:border-accent hover:bg-surface-sub focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group"
+            className="flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-surface p-2.5 text-center transition-all hover:border-accent hover:bg-surface-sub active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group"
           >
-            <svg className="size-5 text-accent transition-transform group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg className="size-5 text-accent transition-transform group-hover:scale-105" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
               <line x1="9" y1="3" x2="9" y2="18" />
               <line x1="15" y1="6" x2="15" y2="21" />
             </svg>
-            <span className="text-xs font-semibold text-espresso group-hover:text-ink">Google Maps</span>
+            <span className="text-[13px] font-semibold text-espresso group-hover:text-ink">Google Maps</span>
           </a>
 
           {/* Waze */}
@@ -104,12 +104,12 @@ export function DossierNavigation({ cafe }: Props) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open directions to ${cafe.name} in Waze (opens in a new tab)`}
-            className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-surface p-2.5 text-center transition-all hover:border-accent hover:bg-surface-sub focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group"
+            className="flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-surface p-2.5 text-center transition-all hover:border-accent hover:bg-surface-sub active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group"
           >
-            <svg className="size-5 text-accent transition-transform group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg className="size-5 text-accent transition-transform group-hover:scale-105" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polygon points="12 2 19 21 12 17 5 21 12 2" />
             </svg>
-            <span className="text-xs font-semibold text-espresso group-hover:text-ink">Waze</span>
+            <span className="text-[13px] font-semibold text-espresso group-hover:text-ink">Waze</span>
           </a>
 
           {/* Apple Maps */}
@@ -118,13 +118,13 @@ export function DossierNavigation({ cafe }: Props) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open directions to ${cafe.name} in Apple Maps (opens in a new tab)`}
-            className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-surface p-2.5 text-center transition-all hover:border-accent hover:bg-surface-sub focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group"
+            className="flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-surface p-2.5 text-center transition-all hover:border-accent hover:bg-surface-sub active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group"
           >
-            <svg className="size-5 text-accent transition-transform group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg className="size-5 text-accent transition-transform group-hover:scale-105" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
               <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
             </svg>
-            <span className="text-xs font-semibold text-espresso group-hover:text-ink">Apple Maps</span>
+            <span className="text-[13px] font-semibold text-espresso group-hover:text-ink">Apple Maps</span>
           </a>
         </div>
       </div>
@@ -134,7 +134,7 @@ export function DossierNavigation({ cafe }: Props) {
         type="button"
         onClick={handleCopyAddress}
         aria-label={copied ? "Address copied to clipboard" : "Copy street address to clipboard"}
-        className="mt-1 flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 text-xs transition-colors hover:border-ink/30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="mt-1 flex min-h-[44px] items-center justify-between rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] transition-colors hover:border-ink/30 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span className="truncate pr-2 text-muted">
           {copied ? (
