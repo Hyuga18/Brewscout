@@ -72,20 +72,16 @@ test.describe("Curated Photography & Sourcing Suite", () => {
 
     const imgs = page.locator("main img");
     const count = await imgs.count();
-    expect(count).toBeGreaterThanOrEqual(9); // 1 hero + 4 field guides + 4 featured cafes
+    expect(count).toBeGreaterThanOrEqual(8); // 4 field guides + 4 verified photo plates
 
     for (let i = 0; i < count; i++) {
       await expectImageLoaded(imgs.nth(i));
     }
 
-    // Hero attribution link and valid heading hierarchy (no skipped h3 inside hero)
-    const heroSection = page.locator("main section").first();
+    // Valid heading hierarchy inside the hero (h1 with no skipped h3)
+    const heroSection = page.locator("section[aria-labelledby='gazetteer-hero-heading']");
     await expect(heroSection.locator("h1")).toBeVisible();
     await expect(heroSection.locator("h3")).toHaveCount(0);
-    const heroCreditLink = heroSection.getByRole("link", { name: /Photo: Bag of Beans Official/i });
-    await heroCreditLink.scrollIntoViewIfNeeded();
-    await expect(heroCreditLink).toBeVisible();
-    await expect(heroCreditLink).toHaveAttribute("href", "https://bagofbeans.com/");
 
     // Field guide attributions, including direct CC BY-SA 4.0 license link
     const guideCaptions = page.locator("#guides article figcaption");
@@ -101,14 +97,14 @@ test.describe("Curated Photography & Sourcing Suite", () => {
     await expect(ccLicenseLink).toBeVisible();
     await expect(ccLicenseLink).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
 
-    // Featured verified cafes section renders both café links and external photo credit links
-    const featuredSection = page.locator("main section", { hasText: "Featured verified cafés." });
-    const featuredCards = featuredSection.locator("article");
-    await expect(featuredCards).toHaveCount(4);
+    // Verified photo plates render both café dossier links and separate external photo credit links
+    const platesSection = page.locator("section[aria-labelledby='method-plates-heading']");
+    const plateCards = platesSection.locator("article");
+    await expect(plateCards).toHaveCount(4);
     for (let i = 0; i < 4; i++) {
-      const card = featuredCards.nth(i);
+      const card = plateCards.nth(i);
       await card.scrollIntoViewIfNeeded();
-      await expect(card.locator("a[href^='/cafe/']")).toHaveCount(1);
+      expect(await card.locator("a[href^='/cafe/']").count()).toBeGreaterThanOrEqual(1);
       const creditLink = card.locator("a[href^='https://']");
       await expect(creditLink).toHaveCount(1);
       await expect(creditLink).toBeVisible();

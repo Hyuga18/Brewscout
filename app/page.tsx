@@ -1,27 +1,28 @@
 import type { Metadata } from "next";
-import { CuratedGalleryTicker } from "@/components/landing/CuratedGalleryTicker";
-import { FeaturePillars } from "@/components/landing/FeaturePillars";
 import { FieldGuidesSection } from "@/components/landing/FieldGuidesSection";
-import { LandingCta } from "@/components/landing/LandingCta";
+import { GazetteerHero } from "@/components/landing/GazetteerHero";
 import { LandingFooter } from "@/components/landing/LandingFooter";
-import { LandingHero } from "@/components/landing/LandingHero";
-import { StatsBanner } from "@/components/landing/StatsBanner";
+import { MethodAndPlatesSection } from "@/components/landing/MethodAndPlatesSection";
+import { TownIndexSection } from "@/components/landing/TownIndexSection";
+import { getCafes } from "@/lib/cafes";
+import { buildLandingData } from "@/lib/landing-data";
 
 export const metadata: Metadata = {
   title: "Brewscout · Cavite Coffee Gazetteer",
   description:
-    "An independent, opinionated spatial guide and field directory for 50 verified specialty cafés across Cavite, Philippines.",
+    "An independent spatial directory of verified specialty cafés across Cavite, Philippines, with live latte price pins, entrance coordinates, and Asia/Manila opening hours.",
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const cafes = await getCafes();
+  const { stats, elevationBands, quickJumps, featuredCafes } = buildLandingData(cafes);
+
   return (
-    <div className="flex flex-col min-h-full">
-      <LandingHero />
-      <StatsBanner />
-      <FieldGuidesSection />
-      <FeaturePillars />
-      <CuratedGalleryTicker />
-      <LandingCta />
+    <div className="flex min-h-full flex-col overflow-x-clip">
+      <GazetteerHero cafes={cafes} stats={stats} quickJumps={quickJumps} />
+      <TownIndexSection elevationBands={elevationBands} hasLiveData={stats.totalCafes > 0} />
+      <FieldGuidesSection totalCafes={stats.totalCafes} />
+      <MethodAndPlatesSection featuredCafes={featuredCafes} />
       <LandingFooter />
     </div>
   );

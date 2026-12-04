@@ -80,15 +80,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
 
         {/* Editorial Masthead Header */}
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-paper px-3 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-paper px-2.5 sm:px-6">
           <div className="flex min-w-0 items-center">
             <Link
               href="/"
-              className="group inline-flex min-h-[44px] items-center gap-1.5 sm:gap-2 font-display text-lg sm:text-xl text-espresso tracking-tight transition-opacity hover:opacity-90 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
+              className="group inline-flex min-h-[44px] items-center gap-1.5 sm:gap-2 whitespace-nowrap font-display text-lg sm:text-xl text-espresso tracking-tight transition-opacity hover:opacity-90 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
             >
               {/* Compass / Scout Emblem */}
               <svg
-                className="size-5 text-accent transition-transform duration-300 group-hover:rotate-45"
+                className="size-5 shrink-0 text-accent transition-transform duration-300 group-hover:rotate-45"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -108,19 +108,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <nav aria-label="Main navigation" className="flex shrink-0 items-center gap-1 sm:gap-4 text-[13px] sm:text-sm font-medium">
             <Link
               href="/#guides"
-              className="hidden sm:inline-flex min-h-[44px] items-center px-2 text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
+              className="hidden sm:inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
             >
               Field Guides
             </Link>
             <Link
               href="/about"
-              className="inline-flex min-h-[44px] items-center px-1.5 sm:px-2 text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 sm:px-2 text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
             >
               About
             </Link>
             <Link
               href="/explore"
-              className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1 sm:gap-1.5 rounded-full bg-espresso px-3 sm:px-3.5 py-2 text-[13px] font-semibold text-paper shadow-2xs hover:bg-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-full bg-espresso px-2.5 sm:px-3.5 py-2 text-[13px] font-semibold text-paper shadow-2xs hover:bg-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0"
             >
               <span>Explorer Map</span>
               <span aria-hidden="true">→</span>

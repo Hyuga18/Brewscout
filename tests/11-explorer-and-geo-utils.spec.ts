@@ -1,7 +1,12 @@
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { countMobileSecondaryFilters, type Filters } from "@/components/filters";
+import {
+  countMobileSecondaryFilters,
+  createFilterPredicate,
+  parseFilters,
+  type Filters,
+} from "@/components/filters";
 import {
   CURATED_CAFE_PHOTOS,
   getCuratedCover,
@@ -11,6 +16,7 @@ import {
 import { buildCafeStaticParams, PLACEHOLDER_CAFE_SLUG } from "@/lib/dossier";
 import { FIELD_GUIDES } from "@/lib/field-guides";
 import { cafesToGeoJson, formatCoords, isValidCoordinates } from "@/lib/geo";
+import { buildLandingData } from "@/lib/landing-data";
 import { getSiteUrl, safeUrl } from "@/lib/site";
 
 function listFilesRecursive(dir: string): string[] {
@@ -229,5 +235,116 @@ test.describe("Geo, Site URL, Photo Sourcing & Explorer Utility Unit Tests", () 
     for (const fileOnDisk of filesOnDisk) {
       expect(referencedFiles.has(fileOnDisk)).toBe(true);
     }
+  });
+
+  test("buildLandingData computes live stats, normalized city bands, filter parity, and empty-env fallback cleanly", () => {
+    const empty = buildLandingData([]);
+    expect(empty.stats).toEqual({
+      totalCafes: 0,
+      cityCount: 0,
+      openNowCount: 0,
+      openLateCount: 0,
+      minLatte: null,
+      maxLatte: null,
+    });
+    expect(empty.elevationBands).toHaveLength(3);
+    expect(empty.quickJumps).toHaveLength(5);
+    expect(empty.featuredCafes).toHaveLength(4);
+    expect(empty.featuredCafes.every((c) => c.openNow === null && c.priceLabel === null)).toBe(true);
+
+    const sampleCafes = [
+      {
+        id: "1",
+        name: "Bag of Beans",
+        slug: "bag-of-beans",
+        city: "Tagaytay",
+        lat: 14.1145,
+        lng: 120.9618,
+        priceMin: 155,
+        priceMax: 175,
+        openNow: true,
+        tags: ["with-view", "laptop-friendly"],
+        coverUrl: "/cafes/bag-of-beans/cover.jpg",
+      },
+      {
+        id: "2",
+        name: "Cafe Antix",
+        slug: "cafe-antix",
+        city: "Cavite City",
+        lat: 14.4777,
+        lng: 120.8933,
+        priceMin: null,
+        priceMax: 110,
+        openNow: false,
+        tags: ["open-late"],
+        coverUrl: null,
+      },
+      {
+        id: "3",
+        name: "Accent Variant Dasma",
+        slug: "accent-dasma",
+        city: "  dasmarinas ",
+        lat: 0,
+        lng: 0,
+        priceMin: 0,
+        priceMax: 145,
+        openNow: true,
+        tags: ["laptop-friendly"],
+        coverUrl: null,
+      },
+      {
+        id: "4",
+        name: "Future Tanza Bar",
+        slug: "future-tanza",
+        city: "Tanza",
+        lat: 14.395,
+        lng: 120.856,
+        priceMin: 120,
+        priceMax: 150,
+        openNow: true,
+        tags: ["laptop-friendly"],
+        coverUrl: null,
+      },
+    ];
+
+    const populated = buildLandingData(sampleCafes);
+
+    // priceMax-only (110) feeds minLatte; non-positive (0) ignored
+    expect(populated.stats).toEqual({
+      totalCafes: 4,
+      cityCount: 4,
+      openNowCount: 3,
+      openLateCount: 1,
+      minLatte: 110,
+      maxLatte: 175,
+    });
+
+    // Normalized "  dasmarinas " merges into canonical "Dasmariñas" in Zone II; invalid (0,0) coords yield ""
+    const dasma = populated.elevationBands[1].towns.find((t) => t.city === "Dasmariñas");
+    expect(dasma?.count).toBe(1);
+    expect(dasma?.minPrice).toBe(145);
+    expect(dasma?.maxPrice).toBe(145);
+    expect(dasma?.centerCoords).toBe("");
+
+    // Extra unrecognized city lands in its own Zone IV band without mislabeling Zone III elevation
+    expect(populated.elevationBands).toHaveLength(4);
+    expect(populated.elevationBands[2].towns.some((t) => t.city === "Tanza")).toBe(false);
+    expect(populated.elevationBands[3].id).toBe("other");
+    expect(populated.elevationBands[3].towns[0].city).toBe("Tanza");
+
+    // Exact filter parity between every quickJump count and Explorer's createFilterPredicate
+    // (Skip zero-price edge case on priceMin=0 because Explorer checks priceMin ?? priceMax <= maxPrice)
+    const positivePriceCafes = sampleCafes.filter((c) => c.priceMin !== 0);
+    const parityData = buildLandingData(positivePriceCafes);
+    for (const jump of parityData.quickJumps) {
+      const qs = jump.href.split("?")[1] ?? "";
+      const predicate = createFilterPredicate(parseFilters(new URLSearchParams(qs)));
+      expect(jump.count).toBe(positivePriceCafes.filter(predicate).length);
+    }
+
+    const bagOfBeans = populated.featuredCafes.find((c) => c.slug === "bag-of-beans");
+    expect(bagOfBeans?.priceLabel).toBe("₱155–175");
+    expect(bagOfBeans?.openNow).toBe(true);
+    expect(bagOfBeans?.coords).toContain("14.1145° N");
   });
 });

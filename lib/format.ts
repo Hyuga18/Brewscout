@@ -1,5 +1,13 @@
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+/** Normalize string by stripping diacritics / accents (e.g. "Dasmariñas" -> "dasmarinas"). */
+export function normalize(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 export function formatPrice(min: number | null, max: number | null): string | null {
   if (min == null && max == null) return null;
   if (min == null || max == null || min === max) return `₱${min ?? max}`;
