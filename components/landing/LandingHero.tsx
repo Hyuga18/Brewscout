@@ -1,4 +1,11 @@
 import Link from "next/link";
+import { getCuratedCoverPhoto } from "@/lib/cafe-photos";
+import { safeUrl } from "@/lib/site";
+
+const HERO_PHOTO = getCuratedCoverPhoto("bag-of-beans");
+const HERO_PHOTO_SRC = HERO_PHOTO?.url ?? "/cafes/bag-of-beans/cover.jpg";
+const HERO_PHOTO_CREDIT = HERO_PHOTO?.credit ?? "Bag of Beans Official";
+const HERO_PHOTO_HREF = safeUrl(HERO_PHOTO?.sourceUrl);
 
 export function LandingHero() {
   return (
@@ -65,7 +72,7 @@ export function LandingHero() {
                 <svg className="size-3.5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Genuine Photographer Credits</span>
+                <span>Verified Photo Credits</span>
               </div>
             </div>
           </div>
@@ -77,23 +84,36 @@ export function LandingHero() {
               <div className="relative size-full overflow-hidden rounded-2xl border border-line/60">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/cafes/cafe-agapita-silang/cover.jpg"
-                  alt="Cafe Agapita lush botanical courtyard in Silang"
+                  src={HERO_PHOTO_SRC}
+                  alt="Bag of Beans open-air terrace overlooking Taal Volcano in Tagaytay"
                   className="size-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 to-transparent" />
-                
+                <div className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/70 via-50% to-transparent" />
+
                 {/* Floating Intel Overlay */}
-                <div className="absolute bottom-4 left-4 right-4 text-paper space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-medium tracking-wide">
-                    <span className="rounded-full bg-accent/80 px-2 py-0.5 text-paper">Silang Sanctuaries</span>
-                    <span className="bg-open/90 text-paper font-semibold px-2 py-0.5 rounded-full">Open Now</span>
+                <div className="absolute bottom-16 sm:bottom-14 left-4 right-4 text-paper space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-medium tracking-wide">
+                    <span className="rounded-full bg-accent/90 px-2.5 py-0.5 text-paper">Tagaytay Ridge</span>
+                    {HERO_PHOTO_HREF ? (
+                      <a
+                        href={HERO_PHOTO_HREF}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-ink/85 px-2.5 py-0.5 font-medium text-paper hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper"
+                      >
+                        Photo: {HERO_PHOTO_CREDIT} ↗
+                      </a>
+                    ) : (
+                      <span className="rounded-full bg-ink/85 px-2.5 py-0.5 font-medium text-paper">
+                        Photo: {HERO_PHOTO_CREDIT}
+                      </span>
+                    )}
                   </div>
-                  <h3 className="font-display text-xl font-semibold text-paper">
-                    Cafe Agapita
-                  </h3>
-                  <p className="text-xs text-paper/85 line-clamp-1">
-                    Botanical garden estate · Standard latte ₱160
+                  <p className="font-display text-xl font-semibold text-paper">
+                    Bag of Beans
+                  </p>
+                  <p className="text-xs text-paper/90 line-clamp-1">
+                    Terrace overlooking Taal · Standard latte ₱155–₱175
                   </p>
                 </div>
               </div>

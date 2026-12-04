@@ -1,4 +1,11 @@
+import { getCuratedCoverPhoto, getCuratedPhotos } from "@/lib/cafe-photos";
+
 export type FieldGuideIconName = "ridge" | "garden" | "beans" | "moon";
+
+export type PhotoLicense = {
+  label: string;
+  url: string;
+};
 
 export type FieldGuide = {
   id: string;
@@ -13,7 +20,27 @@ export type FieldGuide = {
   filterTags?: string[];
   city?: string;
   coverPhoto: string;
+  photoAlt: string;
+  photoCredit: string;
+  photoSourceUrl: string;
+  photoLicense?: PhotoLicense;
 };
+
+function requireCafePhoto(slug: string, index = 0) {
+  const photo = index === 0 ? getCuratedCoverPhoto(slug) : getCuratedPhotos(slug)[index];
+  if (!photo || !photo.sourceUrl) {
+    throw new Error(`Missing verified curated photo for field guide slug "${slug}" (index ${index})`);
+  }
+  return {
+    coverPhoto: photo.url,
+    photoCredit: photo.credit,
+    photoSourceUrl: photo.sourceUrl,
+  };
+}
+
+const ruinedProjectPhoto = requireCafePhoto("ruined-project-tagaytay");
+const bagOfBeansExteriorPhoto = requireCafePhoto("bag-of-beans", 1);
+const caffeenaPhoto = requireCafePhoto("caffeena-bacoor");
 
 export const FIELD_GUIDES: FieldGuide[] = [
   {
@@ -35,7 +62,8 @@ export const FIELD_GUIDES: FieldGuide[] = [
     ],
     filterTags: ["with-view"],
     city: "Tagaytay",
-    coverPhoto: "/cafes/kopakoppi-cafe-tagaytay/cover.jpg",
+    ...ruinedProjectPhoto,
+    photoAlt: "Ruined Project? open-air garden seating surrounded by pine trees in Tagaytay",
   },
   {
     id: "secret-gardens",
@@ -56,7 +84,8 @@ export const FIELD_GUIDES: FieldGuide[] = [
     ],
     filterTags: ["al-fresco", "aesthetic"],
     city: "Silang",
-    coverPhoto: "/cafes/cafe-agapita-silang/cover.jpg",
+    ...bagOfBeansExteriorPhoto,
+    photoAlt: "Bag of Beans garden courtyard exterior in Tagaytay",
   },
   {
     id: "barako-belt",
@@ -77,7 +106,15 @@ export const FIELD_GUIDES: FieldGuide[] = [
     ],
     filterTags: ["local-beans"],
     city: "Amadeo",
-    coverPhoto: "/cafes/cafe-amadeo-amadeo/cover.jpg",
+    coverPhoto: "/guides/amadeo-coffee-mural.jpg",
+    photoAlt: "Coffee Culture and Heritage mural in Amadeo, Cavite",
+    photoCredit: "Ralffralff / Wikimedia Commons",
+    photoSourceUrl:
+      "https://commons.wikimedia.org/wiki/File:Coffee_Culture_%26_Heritage_Mural,_Amadeo,_Cavite,_May_2025_(1).jpg",
+    photoLicense: {
+      label: "CC BY-SA 4.0",
+      url: "https://creativecommons.org/licenses/by-sa/4.0/",
+    },
   },
   {
     id: "late-night",
@@ -97,7 +134,8 @@ export const FIELD_GUIDES: FieldGuide[] = [
       "tinatangi-cafe",
     ],
     filterTags: ["open-late", "fast-wifi"],
-    coverPhoto: "/cafes/barista-loft/cover.jpg",
+    ...caffeenaPhoto,
+    photoAlt: "Caffeena specialty coffee storefront at NOMO in Bacoor, Cavite",
   },
 ];
 

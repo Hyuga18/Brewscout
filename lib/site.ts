@@ -15,3 +15,13 @@ export function getSiteUrl(raw?: string): string {
 }
 
 export const SITE_URL = getSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
+
+export function safeUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
