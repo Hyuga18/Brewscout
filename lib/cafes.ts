@@ -79,8 +79,17 @@ export async function getCafes(): Promise<CafeSummary[]> {
 
   return (near.data as NearRow[]).map((row) => {
     const extra = extrasById.get(row.id);
-    const cover = extra?.photos.find((p) => p.is_cover) ?? extra?.photos[0];
-    const remoteCoverUrl = cover?.storage_path ? photoUrl(cover.storage_path) : null;
+    const orderedPhotos = [...(extra?.photos ?? [])].sort(
+      (a, b) => Number(b.is_cover) - Number(a.is_cover),
+    );
+    let remoteCoverUrl: string | null = null;
+    for (const photo of orderedPhotos) {
+      const resolved = photoUrl(photo.storage_path);
+      if (resolved) {
+        remoteCoverUrl = resolved;
+        break;
+      }
+    }
     return {
       id: row.id,
       name: row.name,
@@ -163,7 +172,12 @@ export async function getCafeBySlug(slug: string): Promise<CafeDetail | null> {
   const tagDetails = row.cafe_tags.flatMap((ct) => (ct.tags ? [ct.tags] : []));
   const photos = [...row.photos]
     .sort((a, b) => Number(b.is_cover) - Number(a.is_cover))
-    .map((p) => ({ url: photoUrl(p.storage_path), credit: p.credit, sourceUrl: p.source_url, isCover: p.is_cover }));
+    .flatMap((p) => {
+      const resolvedUrl = photoUrl(p.storage_path);
+      return resolvedUrl
+        ? [{ url: resolvedUrl, credit: p.credit, sourceUrl: p.source_url, isCover: p.is_cover }]
+        : [];
+    });
 
   const effectivePhotos = photos.length > 0 ? photos : getCuratedPhotos(row.slug);
   const coverUrl = effectivePhotos.find((p) => p.isCover)?.url ?? effectivePhotos[0]?.url ?? null;

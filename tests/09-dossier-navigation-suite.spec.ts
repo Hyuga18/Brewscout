@@ -54,6 +54,98 @@ test.describe("Dossier Navigation Suite (Option 3)", () => {
     await expect(page.locator("text=/\\d+\\.\\d{4}° N, \\d+\\.\\d{4}° E/")).toBeVisible();
   });
 
+  test("Dossier page does not prompt for geolocation unless permission is already granted", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __geoCalls?: number; __permQueries?: string[] };
+      w.__geoCalls = 0;
+      w.__permQueries = [];
+      Object.defineProperty(navigator, "permissions", {
+        configurable: true,
+        value: {
+          query: (desc: PermissionDescriptor) => {
+            w.__permQueries?.push(desc.name);
+            return Promise.resolve({ state: "prompt" });
+          },
+        },
+      });
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: {
+          getCurrentPosition: () => {
+            w.__geoCalls = (w.__geoCalls ?? 0) + 1;
+          },
+        },
+      });
+    });
+
+    await page.goto("/cafe/bag-of-beans");
+    await expect(page.locator("text=Driving Navigation")).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __permQueries?: string[] }).__permQueries ?? [],
+        ),
+      )
+      .toContain("geolocation");
+
+    const callsWhenPrompt = await page.evaluate(async () => {
+      await Promise.resolve();
+      return (window as unknown as { __geoCalls?: number }).__geoCalls ?? 0;
+    });
+    expect(callsWhenPrompt).toBe(0);
+    await expect(page.locator("text=from your location")).toHaveCount(0);
+  });
+
+  test("Dossier page estimates distance automatically when geolocation is already granted", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __geoCalls?: number };
+      w.__geoCalls = 0;
+      Object.defineProperty(navigator, "permissions", {
+        configurable: true,
+        value: {
+          query: () => Promise.resolve({ state: "granted" }),
+        },
+      });
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: {
+          getCurrentPosition: (success: PositionCallback) => {
+            w.__geoCalls = (w.__geoCalls ?? 0) + 1;
+            success({
+              coords: {
+                latitude: 14.115,
+                longitude: 120.96,
+                accuracy: 25,
+                altitude: null,
+                altitudeAccuracy: null,
+                heading: null,
+                speed: null,
+                toJSON() {
+                  return this;
+                },
+              },
+              timestamp: Date.now(),
+              toJSON() {
+                return this;
+              },
+            });
+          },
+        },
+      });
+    });
+
+    await page.goto("/cafe/bag-of-beans");
+    await expect(page.locator("text=from your location")).toBeVisible({ timeout: 5000 });
+    const callsWhenGranted = await page.evaluate(
+      () => (window as unknown as { __geoCalls?: number }).__geoCalls ?? 0,
+    );
+    expect(callsWhenGranted).toBe(1);
+  });
+
   test("robots.txt and sitemap.xml advertise canonical production URL", async ({ request }) => {
     const robots = await request.get("/robots.txt");
     expect(robots.status()).toBe(200);
