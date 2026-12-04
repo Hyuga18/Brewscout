@@ -1,47 +1,71 @@
 import Link from "next/link";
 
+const GITHUB_URL = "https://github.com/Hyuga18/Brewscout";
+
 export function LandingFooter() {
   return (
-    <footer className="border-t border-line bg-surface py-12 text-ink">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-line/60">
-          <div className="space-y-1">
-            <Link
-              href="/"
-              className="font-display text-lg font-semibold text-espresso tracking-tight hover:opacity-90"
-            >
-              Brewscout
-            </Link>
-            <p className="text-xs text-muted max-w-sm">
-              An independent, opinionated spatial gazetteer of 50 verified specialty cafés across Cavite, Philippines.
+    <footer className="bg-surface-sub/70 text-ink">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+        <div className="flex flex-col justify-between gap-8 border-b border-line-strong/80 pb-8 md:flex-row md:items-start">
+          {/* Colophon Identity */}
+          <div className="max-w-md min-w-0">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
+              Colophon · Cavite Coffee Gazetteer
+            </p>
+            <p className="mt-1.5 font-display text-xl font-semibold text-espresso">Brewscout</p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-sub">
+              An independent spatial directory of specialty and homegrown cafés across Cavite,
+              Philippines. Entrance coordinates, Philippine peso latte ranges, and Asia/Manila
+              operating hours are maintained as an open field reference.
             </p>
           </div>
 
-          <nav aria-label="Footer navigation" className="flex flex-wrap gap-5 text-xs font-semibold text-ink/80">
-            <Link href="/explore" className="hover:text-espresso transition-colors">
+          {/* Direct Navigation Links */}
+          <nav
+            aria-label="Footer navigation"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium"
+          >
+            <Link
+              href="/explore"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center text-espresso transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+            >
               Explorer Map
             </Link>
-            <a href="#guides" className="hover:text-espresso transition-colors">
+            <a
+              href="#guides"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center text-espresso transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+            >
               Field Guides
             </a>
-            <Link href="/about" className="hover:text-espresso transition-colors">
-              About & Methodology
+            <Link
+              href="/about"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center text-espresso transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+            >
+              About
             </Link>
             <a
-              href="https://github.com/Hyuga18/Brewscout"
+              href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-espresso transition-colors"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 text-espresso transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
             >
-              GitHub ↗
+              <span>GitHub</span>
+              <span aria-hidden="true" className="text-xs text-muted">
+                ↗
+              </span>
             </a>
           </nav>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
-          <p>© 2026 Brewscout. Curated by Meinard.</p>
-          <p className="text-[11px]">
-            Official café-owned and openly licensed photography with source attribution.
+        {/* Verified-Photo Attribution Notice */}
+        <div className="mt-6 flex flex-col justify-between gap-3 text-xs leading-relaxed text-muted sm:flex-row sm:items-center">
+          <p className="max-w-2xl">
+            Verified photography notice: All venue and field-guide images on Brewscout are official
+            café-owned photos or openly licensed (CC0 / CC BY-SA 4.0) with direct source
+            attribution linked alongside each plate.
+          </p>
+          <p className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-muted">
+            Cavite, PH · OpenFreeMap
           </p>
         </div>
       </div>

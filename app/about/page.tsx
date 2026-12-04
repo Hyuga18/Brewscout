@@ -47,10 +47,10 @@ export default function AboutPage() {
 
             <div className="rounded-2xl border border-line bg-surface p-5 shadow-2xs">
               <span className="font-display text-3xl sm:text-4xl font-bold text-espresso tabular-nums">
-                12
+                9
               </span>
               <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-accent">
-                Cavite Municipalities
+                Cavite Cities &amp; Towns
               </p>
               <p className="mt-1.5 text-xs text-muted leading-relaxed">
                 Spanning the Tagaytay Ridge, upland Silang, Amadeo heartland, and coastal roasteries.

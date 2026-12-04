@@ -1,5 +1,8 @@
 import type { CafeSummary, Tag } from "@/lib/cafes";
 import { getFieldGuideBySlug } from "@/lib/field-guides";
+import { normalize } from "@/lib/format";
+
+export { normalize };
 
 export type Filters = {
   query: string;
@@ -13,14 +16,6 @@ export type Filters = {
 };
 
 export const PRICE_OPTIONS = [120, 150, 200] as const;
-
-/** Normalize string by stripping diacritics / accents (e.g. "Dasmariñas" -> "dasmarinas") */
-export function normalize(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
 
 export function parseFilters(params: { get: (name: string) => string | null }): Filters {
   const price = Number(params.get("price"));
