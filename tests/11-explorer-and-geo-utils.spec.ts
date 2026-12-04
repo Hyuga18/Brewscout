@@ -13,11 +13,11 @@ import {
   getCuratedCoverPhoto,
   getCuratedPhotos,
 } from "@/lib/cafe-photos";
-import { buildCafeStaticParams, PLACEHOLDER_CAFE_SLUG } from "@/lib/dossier";
+import { buildCafeStaticParams, isValidCafeSlug, PLACEHOLDER_CAFE_SLUG } from "@/lib/dossier";
 import { FIELD_GUIDES } from "@/lib/field-guides";
 import { cafesToGeoJson, formatCoords, isValidCoordinates } from "@/lib/geo";
 import { buildLandingData } from "@/lib/landing-data";
-import { getSiteUrl, safeUrl } from "@/lib/site";
+import { buildPublicStorageUrl, getSiteUrl, safeUrl } from "@/lib/site";
 
 function listFilesRecursive(dir: string): string[] {
   const results: string[] = [];
@@ -121,6 +121,60 @@ test.describe("Geo, Site URL, Photo Sourcing & Explorer Utility Unit Tests", () 
       { slug: "cafe-one" },
       { slug: "cafe-two" },
     ]);
+  });
+
+  test("isValidCafeSlug matches the Postgres slug constraint and rejects probes and overlong input", () => {
+    expect(isValidCafeSlug("bag-of-beans")).toBe(true);
+    expect(isValidCafeSlug("16th-cent-koffie")).toBe(true);
+    expect(isValidCafeSlug("cafe-10-23")).toBe(true);
+    expect(isValidCafeSlug("a")).toBe(true);
+    expect(isValidCafeSlug("a".repeat(128))).toBe(true);
+
+    expect(isValidCafeSlug("")).toBe(false);
+    expect(isValidCafeSlug(PLACEHOLDER_CAFE_SLUG)).toBe(false);
+    expect(isValidCafeSlug("wp-login.php")).toBe(false);
+    expect(isValidCafeSlug("Bag-Of-Beans")).toBe(false);
+    expect(isValidCafeSlug("-leading-dash")).toBe(false);
+    expect(isValidCafeSlug("trailing-dash-")).toBe(false);
+    expect(isValidCafeSlug("double--dash")).toBe(false);
+    expect(isValidCafeSlug("../etc/passwd")).toBe(false);
+    expect(isValidCafeSlug("cafe_underscore")).toBe(false);
+    expect(isValidCafeSlug("cafe with space")).toBe(false);
+    expect(isValidCafeSlug("a".repeat(129))).toBe(false);
+  });
+
+  test("buildPublicStorageUrl encodes segments safely and rejects traversal, backslashes, and bad bases", () => {
+    expect(
+      buildPublicStorageUrl("https://example.supabase.co/", "cafe-photos", "bag-of-beans/cover.jpg"),
+    ).toBe("https://example.supabase.co/storage/v1/object/public/cafe-photos/bag-of-beans/cover.jpg");
+
+    // Special characters and literal '%' inside valid file names are per-segment URI-encoded
+    expect(
+      buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "bag of beans/photo #1?x=2.jpg"),
+    ).toBe(
+      "https://example.supabase.co/storage/v1/object/public/cafe-photos/bag%20of%20beans/photo%20%231%3Fx%3D2.jpg",
+    );
+    expect(
+      buildPublicStorageUrl("https://user:pass@example.supabase.co/extra", "cafe-photos", "a/100%_arabica.jpg"),
+    ).toBe("https://example.supabase.co/storage/v1/object/public/cafe-photos/a/100%25_arabica.jpg");
+
+    // Traversal, empty/trailing slashes, backslashes, control chars, or unsafe base URLs return null
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "../secret.txt")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "a/../b.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "a/./b.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "a/%2e%2e/b.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "a/%2f/b.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "a/%5c/b.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "a/bad%00.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "/leading/slash.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "a/trailing/")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "double//slash.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "win\\path.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "bad\nchar.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "cafe-photos", "")).toBeNull();
+    expect(buildPublicStorageUrl("javascript:alert(1)", "cafe-photos", "ok.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("", "cafe-photos", "ok.jpg")).toBeNull();
+    expect(buildPublicStorageUrl("https://example.supabase.co", "../bad", "ok.jpg")).toBeNull();
   });
 
   test("safeUrl allows http/https URLs and rejects unsafe or invalid schemes", () => {

@@ -14,7 +14,7 @@ import { OpenBadge } from "@/components/OpenBadge";
 import { ShareButton } from "@/components/ShareButton";
 import { normalize } from "@/components/filters";
 import { type CafeDetail, getCafeBySlug, getCafes } from "@/lib/cafes";
-import { buildCafeStaticParams, extractAmenities, PLACEHOLDER_CAFE_SLUG } from "@/lib/dossier";
+import { buildCafeStaticParams, extractAmenities, isValidCafeSlug } from "@/lib/dossier";
 import { formatPrice } from "@/lib/format";
 import { formatCoords } from "@/lib/geo";
 import { safeUrl } from "@/lib/site";
@@ -26,7 +26,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/cafe/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  if (slug === PLACEHOLDER_CAFE_SLUG) return { title: "Café not found" };
+  if (!isValidCafeSlug(slug)) return { title: "Café not found" };
   const cafe = await getCafeBySlug(slug);
   if (!cafe) return { title: "Café not found" };
 
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: PageProps<"/cafe/[slug]">): P
 
 export default async function CafePage({ params }: PageProps<"/cafe/[slug]">) {
   const { slug } = await params;
-  if (slug === PLACEHOLDER_CAFE_SLUG) notFound();
+  if (!isValidCafeSlug(slug)) notFound();
   const cafe = await getCafeBySlug(slug);
   if (!cafe) notFound();
 

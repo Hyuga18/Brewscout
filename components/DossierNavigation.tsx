@@ -20,23 +20,44 @@ export function DossierNavigation({ cafe }: Props) {
 
   const fullAddress = cafe.address || `${cafe.name}, ${cafe.city ? `${cafe.city}, ` : ""}Cavite`;
 
-  // Estimate distance if user has already granted geolocation
+  // Estimate distance only when geolocation permission has already been granted
   useEffect(() => {
-    if (typeof window === "undefined" || !("geolocation" in navigator)) return;
+    if (
+      typeof window === "undefined" ||
+      typeof navigator.geolocation?.getCurrentPosition !== "function" ||
+      typeof navigator.permissions?.query !== "function"
+    ) {
+      return;
+    }
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const d = distanceMeters(
-          { lat: pos.coords.latitude, lng: pos.coords.longitude },
-          { lat: cafe.lat, lng: cafe.lng }
+    let cancelled = false;
+
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        if (cancelled || status.state !== "granted") return;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (cancelled) return;
+            const d = distanceMeters(
+              { lat: pos.coords.latitude, lng: pos.coords.longitude },
+              { lat: cafe.lat, lng: cafe.lng }
+            );
+            setUserDistance(d);
+          },
+          () => {
+            // Geolocation unavailable; gracefully remain null
+          },
+          { timeout: 8000, maximumAge: 300000 }
         );
-        setUserDistance(d);
-      },
-      () => {
-        // Geolocation denied or unavailable; gracefully remain null
-      },
-      { timeout: 8000, maximumAge: 300000 }
-    );
+      })
+      .catch(() => {
+        // Permissions API unsupported or rejected; never trigger an unsolicited prompt on load
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [cafe.lat, cafe.lng]);
 
   const handleCopyAddress = async () => {
