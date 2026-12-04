@@ -17,6 +17,7 @@ import { type CafeDetail, getCafeBySlug, getCafes } from "@/lib/cafes";
 import { buildCafeStaticParams, extractAmenities, PLACEHOLDER_CAFE_SLUG } from "@/lib/dossier";
 import { formatPrice } from "@/lib/format";
 import { formatCoords } from "@/lib/geo";
+import { safeUrl } from "@/lib/site";
 
 export async function generateStaticParams() {
   const cafes = await getCafes();
@@ -49,16 +50,6 @@ export async function generateMetadata({ params }: PageProps<"/cafe/[slug]">): P
         : ["/icon-512.png"],
     },
   };
-}
-
-function safeUrl(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
-  } catch {
-    return null;
-  }
 }
 
 export default async function CafePage({ params }: PageProps<"/cafe/[slug]">) {
