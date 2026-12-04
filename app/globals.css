@@ -123,7 +123,12 @@ body::before {
   transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.brewscout-marker:hover .brewscout-marker-pill {
+.brewscout-cluster-badge {
+  transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.brewscout-marker:hover .brewscout-marker-pill,
+.brewscout-marker:hover .brewscout-cluster-badge {
   transform: scale(1.08);
 }
 
@@ -147,6 +152,14 @@ body::before {
   transform: scale(1.1);
   border-color: var(--color-espresso) !important;
   box-shadow: 0 3px 12px -2px rgba(31, 22, 16, 0.2) !important;
+}
+
+/* Reduced Transparency Overrides */
+@media (prefers-reduced-transparency: reduce) {
+  .translucent-bar {
+    background-color: var(--color-paper) !important;
+    backdrop-filter: none !important;
+  }
 }
 
 /* Reduced Motion Overrides */

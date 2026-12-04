@@ -23,7 +23,7 @@ When remote workers, students, and specialty coffee lovers look for a place to w
 * *What is the entry price for a standard espresso latte?*
 * *Is the vibe an open-air garden, a scenic ridge view, or a quiet study loft?*
 
-Brewscout addresses this gap with a curated spatial directory of **50 hand-verified independent cafés** across 12 Cavite LGUs, verified with exact PostGIS geographic coordinates, operating windows, and direct photo credits.
+Brewscout addresses this gap with a curated spatial directory of **50 hand-verified independent cafés** across 12 Cavite LGUs, verified with exact PostGIS geographic coordinates, operating windows, and source-attributed photography where verified.
 
 ---
 
@@ -41,7 +41,7 @@ Brewscout addresses this gap with a curated spatial directory of **50 hand-verif
    - "Near me" sorting using the browser's Geolocation API with distance formatting.
    - Deep-linked URL state: all active filters sync directly to URL query parameters for sharing.
 3. **Café Detail Dossier (`/cafe/[slug]`)**:
-   - High-resolution photo carousel with verified owner credits and source links.
+   - Photo gallery with explicit source credits and links (official café-owned and openly licensed photography only; cafés awaiting verified photos display an editorial fallback card).
    - Day-by-day operating hours with an active "Today" indicator and midnight-crossing support.
    - Google Maps navigation directions link.
    - Social media links (Facebook, Instagram, Website).
@@ -163,4 +163,4 @@ Brewscout features a two-phase data pipeline:
 
 * Built by [Meinard](https://github.com/Hyuga18) as a personal & portfolio project.
 * Map tiles by [OpenFreeMap](https://openfreemap.org/) / [OpenStreetMap](https://www.openstreetmap.org/copyright).
-* Café photography remains the property of the respective cafés, used under fair attribution with direct links to official social profiles.
+* Café photography uses only official owner-sourced imagery or openly licensed (CC0 / CC BY-SA) photographs with explicit attribution links; venues awaiting verified photos display a clean fallback placeholder. See `docs/review/photo-sourcing-audit.md` for the photo verification ledger.

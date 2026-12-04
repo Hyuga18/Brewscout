@@ -1,17 +1,46 @@
+import { getCuratedCoverPhoto, getCuratedPhotos } from "@/lib/cafe-photos";
+
+export type FieldGuideIconName = "ridge" | "garden" | "beans" | "moon";
+
+export type PhotoLicense = {
+  label: string;
+  url: string;
+};
+
 export type FieldGuide = {
   id: string;
   slug: string;
   title: string;
   tagline: string;
   description: string;
-  icon: string;
+  icon: FieldGuideIconName;
   badge: string;
   accentColor: string;
   cafeSlugs: string[];
   filterTags?: string[];
   city?: string;
   coverPhoto: string;
+  photoAlt: string;
+  photoCredit: string;
+  photoSourceUrl: string;
+  photoLicense?: PhotoLicense;
 };
+
+function requireCafePhoto(slug: string, index = 0) {
+  const photo = index === 0 ? getCuratedCoverPhoto(slug) : getCuratedPhotos(slug)[index];
+  if (!photo || !photo.sourceUrl) {
+    throw new Error(`Missing verified curated photo for field guide slug "${slug}" (index ${index})`);
+  }
+  return {
+    coverPhoto: photo.url,
+    photoCredit: photo.credit,
+    photoSourceUrl: photo.sourceUrl,
+  };
+}
+
+const ruinedProjectPhoto = requireCafePhoto("ruined-project-tagaytay");
+const bagOfBeansExteriorPhoto = requireCafePhoto("bag-of-beans", 1);
+const caffeenaPhoto = requireCafePhoto("caffeena-bacoor");
 
 export const FIELD_GUIDES: FieldGuide[] = [
   {
@@ -21,7 +50,7 @@ export const FIELD_GUIDES: FieldGuide[] = [
     tagline: "Volcanic views, open-air ridges, and cool mountain air",
     description:
       "Iconic coffee stops perched along the Tagaytay ridge with sweeping panoramas of Taal Volcano and Lake.",
-    icon: "🌋",
+    icon: "ridge",
     badge: "Tagaytay Ridge",
     accentColor: "#9c4a2f",
     cafeSlugs: [
@@ -33,7 +62,8 @@ export const FIELD_GUIDES: FieldGuide[] = [
     ],
     filterTags: ["with-view"],
     city: "Tagaytay",
-    coverPhoto: "/cafes/kopakoppi-cafe-tagaytay/cover.jpg",
+    ...ruinedProjectPhoto,
+    photoAlt: "Ruined Project? open-air garden seating surrounded by pine trees in Tagaytay",
   },
   {
     id: "secret-gardens",
@@ -42,7 +72,7 @@ export const FIELD_GUIDES: FieldGuide[] = [
     tagline: "Lush botanical courtyards and heritage architecture",
     description:
       "Tucked-away garden estates in Silang surrounded by rare exotic flora, heirloom trees, and artisan roasts.",
-    icon: "🌿",
+    icon: "garden",
     badge: "Silang Sanctuaries",
     accentColor: "#3b5e43",
     cafeSlugs: [
@@ -54,7 +84,8 @@ export const FIELD_GUIDES: FieldGuide[] = [
     ],
     filterTags: ["al-fresco", "aesthetic"],
     city: "Silang",
-    coverPhoto: "/cafes/cafe-agapita-silang/cover.jpg",
+    ...bagOfBeansExteriorPhoto,
+    photoAlt: "Bag of Beans garden courtyard exterior in Tagaytay",
   },
   {
     id: "barako-belt",
@@ -63,7 +94,7 @@ export const FIELD_GUIDES: FieldGuide[] = [
     tagline: "The cradle of Philippine Liberica and farm cooperatives",
     description:
       "Journey through the coffee capital of Amadeo to taste authentic single-origin Liberica and historic community roasteries.",
-    icon: "☕",
+    icon: "beans",
     badge: "Amadeo Coffee Capital",
     accentColor: "#6f4325",
     cafeSlugs: [
@@ -75,7 +106,15 @@ export const FIELD_GUIDES: FieldGuide[] = [
     ],
     filterTags: ["local-beans"],
     city: "Amadeo",
-    coverPhoto: "/cafes/cafe-amadeo-amadeo/cover.jpg",
+    coverPhoto: "/guides/amadeo-coffee-mural.jpg",
+    photoAlt: "Coffee Culture and Heritage mural in Amadeo, Cavite",
+    photoCredit: "Ralffralff / Wikimedia Commons",
+    photoSourceUrl:
+      "https://commons.wikimedia.org/wiki/File:Coffee_Culture_%26_Heritage_Mural,_Amadeo,_Cavite,_May_2025_(1).jpg",
+    photoLicense: {
+      label: "CC BY-SA 4.0",
+      url: "https://creativecommons.org/licenses/by-sa/4.0/",
+    },
   },
   {
     id: "late-night",
@@ -84,7 +123,7 @@ export const FIELD_GUIDES: FieldGuide[] = [
     tagline: "High-speed Wi-Fi, abundant outlets, and midnight brewing",
     description:
       "Remote-work retreats and midnight pitstops that stay open late or around the clock for night-owl drives.",
-    icon: "🌙",
+    icon: "moon",
     badge: "Night Owl Nooks",
     accentColor: "#24334a",
     cafeSlugs: [
@@ -95,7 +134,8 @@ export const FIELD_GUIDES: FieldGuide[] = [
       "tinatangi-cafe",
     ],
     filterTags: ["open-late", "fast-wifi"],
-    coverPhoto: "/cafes/barista-loft/cover.jpg",
+    ...caffeenaPhoto,
+    photoAlt: "Caffeena specialty coffee storefront at NOMO in Bacoor, Cavite",
   },
 ];
 

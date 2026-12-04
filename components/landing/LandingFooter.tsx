@@ -41,7 +41,7 @@ export function LandingFooter() {
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
           <p>© 2026 Brewscout. Curated by Meinard.</p>
           <p className="text-[11px]">
-            Photography remains property of respective cafés under fair attribution.
+            Official café-owned and openly licensed photography with source attribution.
           </p>
         </div>
       </div>

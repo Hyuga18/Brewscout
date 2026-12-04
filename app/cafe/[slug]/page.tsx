@@ -5,23 +5,28 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackButton } from "@/components/BackButton";
 import { BookmarkButton } from "@/components/BookmarkButton";
+import { CafeMiniMap } from "@/components/CafeMiniMap";
 import { DossierNavigation } from "@/components/DossierNavigation";
 import { HoursChronometer } from "@/components/HoursChronometer";
 import { MobileActionBar } from "@/components/MobileActionBar";
 import { NearbyCarousel } from "@/components/NearbyCarousel";
 import { OpenBadge } from "@/components/OpenBadge";
 import { ShareButton } from "@/components/ShareButton";
+import { normalize } from "@/components/filters";
 import { type CafeDetail, getCafeBySlug, getCafes } from "@/lib/cafes";
-import { extractAmenities } from "@/lib/dossier";
+import { buildCafeStaticParams, extractAmenities, PLACEHOLDER_CAFE_SLUG } from "@/lib/dossier";
 import { formatPrice } from "@/lib/format";
+import { formatCoords } from "@/lib/geo";
+import { safeUrl } from "@/lib/site";
 
 export async function generateStaticParams() {
   const cafes = await getCafes();
-  return cafes.map((c) => ({ slug: c.slug }));
+  return buildCafeStaticParams(cafes);
 }
 
 export async function generateMetadata({ params }: PageProps<"/cafe/[slug]">): Promise<Metadata> {
   const { slug } = await params;
+  if (slug === PLACEHOLDER_CAFE_SLUG) return { title: "Café not found" };
   const cafe = await getCafeBySlug(slug);
   if (!cafe) return { title: "Café not found" };
 
@@ -47,18 +52,9 @@ export async function generateMetadata({ params }: PageProps<"/cafe/[slug]">): P
   };
 }
 
-function safeUrl(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
-  } catch {
-    return null;
-  }
-}
-
 export default async function CafePage({ params }: PageProps<"/cafe/[slug]">) {
   const { slug } = await params;
+  if (slug === PLACEHOLDER_CAFE_SLUG) notFound();
   const cafe = await getCafeBySlug(slug);
   if (!cafe) notFound();
 
@@ -84,6 +80,13 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
   const price = formatPrice(cafe.priceMin, cafe.priceMax);
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${cafe.lat},${cafe.lng}`)}`;
   const amenities = extractAmenities(cafe);
+  const coordsLabel = formatCoords(cafe.lat, cafe.lng);
+  const cityLabel = cafe.city ? `${cafe.city}, Cavite` : "Cavite";
+  const addressText = cafe.address?.trim() || cityLabel;
+  const showCitySubtitle =
+    Boolean(cafe.address?.trim()) &&
+    Boolean(cafe.city) &&
+    !normalize(cafe.address!).includes(normalize(cafe.city!));
 
   const cityCafes = allCafes.filter((c) => c.city === cafe.city && c.id !== cafe.id);
 
@@ -113,7 +116,7 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
           <div className="inline-flex items-center gap-2">
             <OpenBadge open={cafe.openNow} />
             {cafe.city && (
-              <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold text-ink">
+              <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[13px] font-semibold text-ink">
                 {cafe.city}, Cavite
               </span>
             )}
@@ -134,12 +137,12 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
         {/* Metadata Bar */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
           {price && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/20 px-2.5 py-0.5 text-xs font-semibold text-espresso tabular-nums">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/20 px-2.5 py-0.5 text-[13px] font-semibold text-espresso tabular-nums">
               Typical Latte {price}
             </span>
           )}
           {cafe.isChain && (
-            <span className="rounded-md border border-line bg-surface-sub px-2 py-0.5 text-xs font-medium text-ink/75">
+            <span className="rounded-md border border-line bg-surface-sub px-2 py-0.5 text-[13px] font-medium text-ink/75">
               Regional Roaster / Chain
             </span>
           )}
@@ -158,7 +161,7 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
           <h2 id="amenities-heading" className="font-display text-xl sm:text-2xl font-semibold text-espresso">
             Field Inspection Ledger
           </h2>
-          <p className="text-xs text-muted mt-0.5">Verified on-site capabilities and hospitality data</p>
+          <p className="text-[13px] text-muted mt-0.5">Verified on-site capabilities and hospitality data</p>
         </div>
 
         <div className="rounded-2xl border border-line bg-surface overflow-hidden">
@@ -167,12 +170,12 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
             <div className="divide-y divide-line/60">
               {amenities.slice(0, 3).map((item) => (
                 <div key={item.id} className="flex items-baseline justify-between p-3.5 sm:px-4 sm:py-3 text-sm">
-                  <dt className="text-xs font-semibold text-muted pr-3">{item.label}</dt>
+                  <dt className="text-[13px] font-semibold text-muted pr-3">{item.label}</dt>
                   <dd className="text-right">
-                    <span className={`text-xs sm:text-sm font-semibold ${item.status === "positive" ? "text-ink" : "text-muted"}`}>
+                    <span className={`text-sm font-semibold ${item.status === "positive" ? "text-ink" : "text-muted"}`}>
                       {item.value}
                     </span>
-                    <span className="block text-[11px] text-muted-light mt-0.5">{item.note}</span>
+                    <span className="block text-[13px] text-muted-light mt-0.5">{item.note}</span>
                   </dd>
                 </div>
               ))}
@@ -181,12 +184,12 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
             <div className="divide-y divide-line/60">
               {amenities.slice(3, 6).map((item) => (
                 <div key={item.id} className="flex items-baseline justify-between p-3.5 sm:px-4 sm:py-3 text-sm">
-                  <dt className="text-xs font-semibold text-muted pr-3">{item.label}</dt>
+                  <dt className="text-[13px] font-semibold text-muted pr-3">{item.label}</dt>
                   <dd className="text-right">
-                    <span className={`text-xs sm:text-sm font-semibold ${item.status === "positive" ? "text-ink" : "text-muted"}`}>
+                    <span className={`text-sm font-semibold ${item.status === "positive" ? "text-ink" : "text-muted"}`}>
                       {item.value}
                     </span>
-                    <span className="block text-[11px] text-muted-light mt-0.5">{item.note}</span>
+                    <span className="block text-[13px] text-muted-light mt-0.5">{item.note}</span>
                   </dd>
                 </div>
               ))}
@@ -217,11 +220,22 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
 
           <div className="rounded-2xl border border-line bg-surface p-5 shadow-2xs space-y-4">
             <div>
-              <span className="text-xs font-semibold text-muted">Physical Location</span>
-              <p className="mt-1 text-sm leading-relaxed text-ink/85">
-                {cafe.address || `${cafe.city}, Cavite (Verified GPS coordinates available)`}
+              <span className="text-[13px] font-semibold text-muted">Physical Location</span>
+              <p className="mt-1 text-sm font-medium leading-relaxed text-ink">
+                {addressText}
+                {showCitySubtitle ? `, ${cityLabel}` : ""}
               </p>
+              {coordsLabel && (
+                <p className="mt-0.5 text-[13px] text-muted tabular-nums">{coordsLabel}</p>
+              )}
             </div>
+
+            <CafeMiniMap
+              name={cafe.name}
+              lat={cafe.lat}
+              lng={cafe.lng}
+              city={cafe.city}
+            />
 
             <DossierNavigation cafe={cafe} />
 
@@ -235,15 +249,15 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
 
               return (
                 <div className="pt-3 border-t border-line/60">
-                  <span className="text-xs font-semibold text-muted">Official Profiles</span>
-                  <div className="mt-2 flex flex-wrap gap-2.5">
+                  <span className="text-[13px] font-semibold text-muted">Official Profiles</span>
+                  <div className="mt-2 flex flex-wrap gap-3">
                     {safeFb && (
                       <a
                         href={safeFb}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Official Facebook page (opens in a new tab)"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+                        className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-[13px] font-semibold text-espresso hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                       >
                         <span>Facebook ↗</span>
                       </a>
@@ -254,7 +268,7 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Official Instagram profile (opens in a new tab)"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+                        className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-[13px] font-semibold text-espresso hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                       >
                         <span>Instagram ↗</span>
                       </a>
@@ -265,7 +279,7 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Official website (opens in a new tab)"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+                        className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-[13px] font-semibold text-espresso hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                       >
                         <span>Website ↗</span>
                       </a>
@@ -282,11 +296,11 @@ async function CafeContent({ cafe }: { cafe: CafeDetail }) {
       <NearbyCarousel currentCafeId={cafe.id} city={cafe.city} nearbyCafes={cityCafes} />
 
       {/* DOSSIER FOOTER NOTE */}
-      <footer className="mt-14 pt-6 border-t border-line/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
+      <footer className="mt-14 pt-6 border-t border-line/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-muted">
         <p>Brewscout Cavite Coffee Gazetteer · Verified Field Entry</p>
         <Link
           href="/explore"
-          className="font-semibold text-espresso hover:text-ink hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+          className="inline-flex min-h-[44px] sm:min-h-[36px] items-center font-semibold text-espresso hover:text-ink hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
         >
           Return to Cavite Explorer Map →
         </Link>
@@ -317,7 +331,7 @@ function HeroGallery({ photos, name }: { photos: CafeDetail["photos"]; name: str
           loading="eager"
         />
         {photo.credit && (
-          <figcaption className="absolute bottom-3 left-3 rounded-full bg-ink/80 px-3 py-1 text-[11px] font-medium text-surface shadow-xs max-w-[85%] truncate">
+          <figcaption className="absolute bottom-3 left-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-surface shadow-xs max-w-[85%] truncate">
             {safeUrl(photo.sourceUrl) ? (
               <a
                 href={safeUrl(photo.sourceUrl)!}
@@ -348,7 +362,7 @@ function HeroGallery({ photos, name }: { photos: CafeDetail["photos"]; name: str
             loading={i === 0 ? "eager" : "lazy"}
           />
           {photo.credit && (
-            <figcaption className="absolute bottom-3 left-3 rounded-full bg-ink/80 px-3 py-1 text-[11px] font-medium text-surface shadow-xs max-w-[75%] truncate">
+            <figcaption className="absolute bottom-3 left-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-surface shadow-xs max-w-[75%] truncate">
               {safeUrl(photo.sourceUrl) ? (
                 <a
                   href={safeUrl(photo.sourceUrl)!}
@@ -363,7 +377,7 @@ function HeroGallery({ photos, name }: { photos: CafeDetail["photos"]; name: str
               )}
             </figcaption>
           )}
-          <span className="absolute top-3 right-3 rounded-full bg-ink/70 px-2.5 py-0.5 text-[11px] font-medium text-surface">
+          <span className="absolute top-3 right-3 rounded-full bg-ink/70 px-2.5 py-0.5 text-xs font-medium text-surface">
             {i + 1} / {photos.length}
           </span>
         </figure>
