@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { buildPublicStorageUrl } from "@/lib/site";
 
 // Public (anon) key only. RLS limits it to verified cafés. Never use the service role key here.
 // Support both standard and NEXT_PUBLIC_ prefixed environment variables for Vercel/Supabase integrations.
@@ -24,7 +25,6 @@ export const supabase = isSupabaseConfigured
       auth: { persistSession: false },
     });
 
-export function photoUrl(storagePath: string): string {
-  if (!url) return "";
-  return `${url}/storage/v1/object/public/cafe-photos/${storagePath}`;
+export function photoUrl(storagePath: string): string | null {
+  return buildPublicStorageUrl(url, "cafe-photos", storagePath);
 }

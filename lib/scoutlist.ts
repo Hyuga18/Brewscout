@@ -5,7 +5,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 const SCOUTLIST_STORAGE_KEY = "brewscout:scoutlist:v1";
 const SCOUTLIST_EVENT = "brewscout:scoutlist-updated";
 
-// Module-level cache to share 1 parsed Set across all 50 CafeCard bookmark buttons
+// Module-level cache to share 1 parsed Set across every bookmark button
 let cachedRaw: string | null = null;
 let cachedIds: string[] = [];
 let cachedSet: Set<string> = new Set();
@@ -62,7 +62,7 @@ function getServerSnapshot(): string {
   return "[]";
 }
 
-export function getScoutlistIds(): string[] {
+function getScoutlistIds(): string[] {
   if (typeof window === "undefined") return [];
   try {
     return getParsedCache(localStorage.getItem(SCOUTLIST_STORAGE_KEY)).ids;
@@ -71,7 +71,7 @@ export function getScoutlistIds(): string[] {
   }
 }
 
-export function toggleScoutlistId(cafeId: string): boolean {
+function toggleScoutlistId(cafeId: string): boolean {
   if (typeof window === "undefined") return false;
   try {
     const current = getScoutlistIds();
@@ -94,14 +94,12 @@ export function toggleScoutlistId(cafeId: string): boolean {
 export function useScoutlist() {
   const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const { ids: savedIds, set: savedSet } = useMemo(() => getParsedCache(raw), [raw]);
+  const { set: savedSet } = useMemo(() => getParsedCache(raw), [raw]);
 
   const isSaved = useCallback((cafeId: string) => savedSet.has(cafeId), [savedSet]);
 
   return {
-    savedIds,
     savedSet,
-    count: savedIds.length,
     isSaved,
     toggle: toggleScoutlistId,
   };

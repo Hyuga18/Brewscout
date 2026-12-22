@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { getCuratedCover, getCuratedPhotos } from "./cafe-photos";
+import { getCuratedPhotos } from "./cafe-photos";
 import { getCuratedSocials } from "./cafe-socials";
 import { parsePoint } from "./geo";
 import { isSupabaseConfigured, photoUrl, supabase } from "./supabase";
@@ -8,7 +8,7 @@ import { isSupabaseConfigured, photoUrl, supabase } from "./supabase";
 const CAVITE_CENTER = { lat: 14.28, lng: 120.87 };
 const CAVITE_RADIUS_M = 100_000;
 
-export type Tag = { slug: string; name: string; category: string };
+export type OpeningWindow = { dayOfWeek: number; opens: string; closes: string };
 
 export type CafeSummary = {
   id: string;
@@ -19,21 +19,18 @@ export type CafeSummary = {
   lng: number;
   priceMin: number | null;
   priceMax: number | null;
-  openNow: boolean;
+  is24h: boolean;
+  hours: OpeningWindow[];
   tags: string[];
-  coverUrl: string | null;
 };
 
 export type CafeDetail = CafeSummary & {
   address: string | null;
   description: string | null;
-  isChain: boolean;
-  is24h: boolean;
   fbUrl: string | null;
   igUrl: string | null;
   website: string | null;
-  hours: { dayOfWeek: number; opens: string; closes: string }[];
-  tagDetails: Tag[];
+  updatedAt: string;
   photos: { url: string; credit: string; sourceUrl: string | null; isCover: boolean }[];
 };
 
@@ -46,16 +43,24 @@ type NearRow = {
   lng: number;
   price_min: number | null;
   price_max: number | null;
-  open_now: boolean;
 };
+
+type HoursRow = { day_of_week: number; opens: string; closes: string };
 
 type ExtrasRow = {
   id: string;
+  is_24h: boolean;
+  cafe_hours: HoursRow[];
   cafe_tags: { tags: { slug: string } | null }[];
-  photos: { storage_path: string; is_cover: boolean }[];
 };
 
-/** All verified cafés, with open-now evaluated at fetch time (cached for about a minute). */
+function toOpeningWindows(rows: HoursRow[]): OpeningWindow[] {
+  return rows
+    .map((h) => ({ dayOfWeek: h.day_of_week, opens: h.opens, closes: h.closes }))
+    .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.opens.localeCompare(b.opens));
+}
+
+/** Every published café (status `verified` in the database), cached for about a minute. */
 export async function getCafes(): Promise<CafeSummary[]> {
   "use cache";
   cacheLife("minutes");
@@ -70,17 +75,17 @@ export async function getCafes(): Promise<CafeSummary[]> {
       p_lng: CAVITE_CENTER.lng,
       radius_m: CAVITE_RADIUS_M,
     }),
-    supabase.from("cafes").select("id, cafe_tags(tags(slug)), photos(storage_path, is_cover)"),
+    supabase
+      .from("cafes")
+      .select("id, is_24h, cafe_hours(day_of_week, opens, closes), cafe_tags(tags(slug))"),
   ]);
   if (near.error) throw new Error(`Failed to load cafés: ${near.error.message}`);
-  if (extras.error) throw new Error(`Failed to load café tags/photos: ${extras.error.message}`);
+  if (extras.error) throw new Error(`Failed to load café hours and tags: ${extras.error.message}`);
 
   const extrasById = new Map((extras.data as unknown as ExtrasRow[]).map((row) => [row.id, row]));
 
   return (near.data as NearRow[]).map((row) => {
     const extra = extrasById.get(row.id);
-    const cover = extra?.photos.find((p) => p.is_cover) ?? extra?.photos[0];
-    const remoteCoverUrl = cover?.storage_path ? photoUrl(cover.storage_path) : null;
     return {
       id: row.id,
       name: row.name,
@@ -90,24 +95,18 @@ export async function getCafes(): Promise<CafeSummary[]> {
       lng: row.lng,
       priceMin: row.price_min,
       priceMax: row.price_max,
-      openNow: row.open_now,
+      is24h: extra?.is_24h ?? false,
+      hours: toOpeningWindows(extra?.cafe_hours ?? []),
       tags: extra?.cafe_tags.flatMap((ct) => (ct.tags ? [ct.tags.slug] : [])) ?? [],
-      coverUrl: remoteCoverUrl || getCuratedCover(row.slug),
     };
   });
 }
 
-export async function getTags(): Promise<Tag[]> {
+/** When the cached pages were built. Opening hours are shown as of this moment until the browser's clock takes over. */
+export async function getAsOf(): Promise<number> {
   "use cache";
-  cacheLife("hours");
-
-  if (!isSupabaseConfigured) {
-    return [];
-  }
-
-  const { data, error } = await supabase.from("tags").select("slug, name, category").order("id");
-  if (error) throw new Error(`Failed to load tags: ${error.message}`);
-  return data;
+  cacheLife("minutes");
+  return Date.now();
 }
 
 type DetailRow = {
@@ -120,19 +119,15 @@ type DetailRow = {
   description: string | null;
   price_min: number | null;
   price_max: number | null;
-  is_chain: boolean;
   is_24h: boolean;
   fb_url: string | null;
   ig_url: string | null;
   website: string | null;
-  cafe_hours: { day_of_week: number; opens: string; closes: string }[];
-  cafe_tags: { tags: Tag | null }[];
+  cafe_hours: HoursRow[];
+  updated_at: string;
+  cafe_tags: { tags: { slug: string } | null }[];
   photos: { storage_path: string; credit: string; source_url: string | null; is_cover: boolean }[];
 };
-
-import { computeIsOpenNow } from "./format";
-
-export { computeIsOpenNow };
 
 export async function getCafeBySlug(slug: string): Promise<CafeDetail | null> {
   "use cache";
@@ -145,10 +140,10 @@ export async function getCafeBySlug(slug: string): Promise<CafeDetail | null> {
   const { data, error } = await supabase
     .from("cafes")
     .select(
-      `id, name, slug, city, location, address, description, price_min, price_max, is_chain, is_24h,
-       fb_url, ig_url, website,
+      `id, name, slug, city, location, address, description, price_min, price_max, is_24h,
+       fb_url, ig_url, website, updated_at,
        cafe_hours(day_of_week, opens, closes),
-       cafe_tags(tags(slug, name, category)),
+       cafe_tags(tags(slug)),
        photos(storage_path, credit, source_url, is_cover)`,
     )
     .eq("slug", slug)
@@ -157,16 +152,17 @@ export async function getCafeBySlug(slug: string): Promise<CafeDetail | null> {
   if (!data) return null;
 
   const row = data as unknown as DetailRow;
-  const openNow = computeIsOpenNow(row.cafe_hours, row.is_24h);
-
   const { lat, lng } = parsePoint(row.location);
-  const tagDetails = row.cafe_tags.flatMap((ct) => (ct.tags ? [ct.tags] : []));
   const photos = [...row.photos]
     .sort((a, b) => Number(b.is_cover) - Number(a.is_cover))
-    .map((p) => ({ url: photoUrl(p.storage_path), credit: p.credit, sourceUrl: p.source_url, isCover: p.is_cover }));
+    .flatMap((p) => {
+      const resolvedUrl = photoUrl(p.storage_path);
+      return resolvedUrl
+        ? [{ url: resolvedUrl, credit: p.credit, sourceUrl: p.source_url, isCover: p.is_cover }]
+        : [];
+    });
 
   const effectivePhotos = photos.length > 0 ? photos : getCuratedPhotos(row.slug);
-  const coverUrl = effectivePhotos.find((p) => p.isCover)?.url ?? effectivePhotos[0]?.url ?? null;
 
   const curatedSocials = getCuratedSocials(row.slug);
   const fbUrl = row.fb_url || curatedSocials?.fbUrl || null;
@@ -182,20 +178,15 @@ export async function getCafeBySlug(slug: string): Promise<CafeDetail | null> {
     lng,
     priceMin: row.price_min,
     priceMax: row.price_max,
-    openNow: Boolean(openNow),
-    tags: tagDetails.map((t) => t.slug),
-    coverUrl,
+    tags: row.cafe_tags.flatMap((ct) => (ct.tags ? [ct.tags.slug] : [])),
     address: row.address,
     description: row.description,
-    isChain: row.is_chain,
     is24h: row.is_24h,
     fbUrl,
     igUrl,
     website,
-    hours: row.cafe_hours
-      .map((h) => ({ dayOfWeek: h.day_of_week, opens: h.opens, closes: h.closes }))
-      .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.opens.localeCompare(b.opens)),
-    tagDetails,
+    updatedAt: row.updated_at,
+    hours: toOpeningWindows(row.cafe_hours),
     photos: effectivePhotos,
   };
 }

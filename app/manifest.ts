@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Brewscout · Independent Cafés in Cavite",
+    name: "Brewscout: cafés in Cavite",
     short_name: "Brewscout",
-    description: "Find independent specialty cafés in Cavite by wifi, outlets, late hours, price, and vibe.",
+    description: "Find a café in Cavite by latte price, opening hours and whether you can work there.",
     start_url: "/",
     display: "standalone",
-    background_color: "#faf7f2",
-    theme_color: "#faf7f2",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     icons: [
       {
         src: "/icon-192.png",

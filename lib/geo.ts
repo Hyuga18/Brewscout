@@ -7,62 +7,6 @@ export function isValidCoordinates(lat: number, lng: number): boolean {
   return true;
 }
 
-export function formatCoords(lat: number, lng: number): string {
-  if (!isValidCoordinates(lat, lng)) return "";
-  const latDir = lat >= 0 ? "N" : "S";
-  const lngDir = lng >= 0 ? "E" : "W";
-  return `${Math.abs(lat).toFixed(4)}° ${latDir}, ${Math.abs(lng).toFixed(4)}° ${lngDir}`;
-}
-
-export type MapClusterPointInput = {
-  id: string;
-  lat: number;
-  lng: number;
-  openNow: boolean;
-  priceMin: number | null;
-};
-
-export type CafePointFeature = {
-  type: "Feature";
-  geometry: {
-    type: "Point";
-    coordinates: [number, number];
-  };
-  properties: {
-    id: string;
-    openNow: boolean;
-    priceMin: number | null;
-  };
-};
-
-export type CafeFeatureCollection = {
-  type: "FeatureCollection";
-  features: CafePointFeature[];
-};
-
-export function cafesToGeoJson(cafes: MapClusterPointInput[]): CafeFeatureCollection {
-  const features: CafePointFeature[] = [];
-  for (const cafe of cafes) {
-    if (!isValidCoordinates(cafe.lat, cafe.lng)) continue;
-    features.push({
-      type: "Feature",
-      geometry: {
-        type: "Point",
-        coordinates: [cafe.lng, cafe.lat],
-      },
-      properties: {
-        id: cafe.id,
-        openNow: cafe.openNow,
-        priceMin: cafe.priceMin,
-      },
-    });
-  }
-  return {
-    type: "FeatureCollection",
-    features,
-  };
-}
-
 export function distanceMeters(a: LatLng, b: LatLng): number {
   if (
     !Number.isFinite(a.lat) ||
