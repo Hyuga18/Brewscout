@@ -1,4 +1,5 @@
-export const DEFAULT_SITE_URL = "https://brewscout-hyuga.vercel.app";
+// The production domain. The brewscout-hyuga alias serves the same build, but Vercel marks it noindex.
+export const DEFAULT_SITE_URL = "https://brewscout-peach.vercel.app";
 
 function parseHttpOrigin(raw?: string): string | null {
   const candidate = raw?.trim();

@@ -6,7 +6,7 @@ export type CuratedPhoto = {
 };
 
 // Only official café-owned photos or openly licensed (CC0 / CC BY-SA) real venue photos
-// belong here. Cafés awaiting verified photos fall back to the built-in placeholder UI.
+// belong here. A café without one simply shows no photo.
 // See docs/review/photo-sourcing-audit.md for the replacement tracker.
 const RAW_CURATED_CAFE_PHOTOS: Record<string, CuratedPhoto[]> = {
   "bag-of-beans": [
@@ -74,16 +74,4 @@ export function getCuratedPhotos(slug: string): CuratedPhoto[] {
   if (!slug || !Object.hasOwn(CURATED_CAFE_PHOTOS, slug)) return [];
   const photos = CURATED_CAFE_PHOTOS[slug];
   return Array.isArray(photos) ? photos.map((p) => ({ ...p })) : [];
-}
-
-export function getCuratedCoverPhoto(slug: string): CuratedPhoto | null {
-  if (!slug || !Object.hasOwn(CURATED_CAFE_PHOTOS, slug)) return null;
-  const photos = CURATED_CAFE_PHOTOS[slug];
-  if (!Array.isArray(photos) || photos.length === 0) return null;
-  const cover = photos.find((p) => p.isCover) ?? photos[0];
-  return cover ? { ...cover } : null;
-}
-
-export function getCuratedCover(slug: string): string | null {
-  return getCuratedCoverPhoto(slug)?.url ?? null;
 }

@@ -1,25 +1,38 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist } from "next/font/google";
-import Link from "next/link";
+import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from "next/font/google";
+import localFont from "next/font/local";
+import { Shell } from "@/components/Shell";
+import { getAsOf, getCafes } from "@/lib/cafes";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
+const sofiaSans = Sofia_Sans({ variable: "--font-sofia-sans", subsets: ["latin"] });
+const sofiaCondensed = Sofia_Sans_Extra_Condensed({ variable: "--font-sofia-condensed", subsets: ["latin"] });
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  display: "swap",
+// Sofia Sans has no peso sign. These hold only that sign, drawn from Sofia's own P (SIL Open Font License 1.1).
+const pesoText = localFont({
+  src: "./fonts/peso-text.woff2",
+  variable: "--font-peso-text",
+  weight: "100 900",
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+20B1" }],
 });
+const pesoNum = localFont({
+  src: "./fonts/peso-num.woff2",
+  variable: "--font-peso-num",
+  weight: "100 900",
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+20B1" }],
+});
+const fonts = [sofiaSans, sofiaCondensed, pesoText, pesoNum].map((font) => font.variable).join(" ");
+
+const title = "Brewscout: cafés in Cavite by price, hours and Wi-Fi";
+const description =
+  "Find a café in Cavite, Philippines by what a latte costs, whether it is open now, and whether you can work there.";
 
 export const metadata: Metadata = {
-  title: { default: "Brewscout · Cavite Coffee Gazetteer", template: "%s · Brewscout" },
-  description:
-    "An independent, opinionated spatial guide to the best third-wave, specialty, and homegrown cafés in Cavite, Philippines.",
+  title: { default: title, template: "%s · Brewscout" },
+  description,
   manifest: "/manifest.webmanifest",
   metadataBase: new URL(SITE_URL),
   openGraph: {
@@ -27,29 +40,12 @@ export const metadata: Metadata = {
     locale: "en_PH",
     url: SITE_URL,
     siteName: "Brewscout",
-    title: "Brewscout · Cavite Coffee Gazetteer",
-    description:
-      "An independent spatial guide to the best third-wave, specialty, and homegrown cafés in Cavite, Philippines.",
-    images: [
-      {
-        url: "/icon-512.png",
-        width: 512,
-        height: 512,
-        alt: "Brewscout Cavite Coffee Gazetteer Compass",
-      },
-    ],
+    title,
+    description,
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Brewscout" }],
   },
-  twitter: {
-    card: "summary",
-    title: "Brewscout · Cavite Coffee Gazetteer",
-    description: "An independent spatial guide to the best specialty cafés in Cavite, Philippines.",
-    images: ["/icon-512.png"],
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "Brewscout",
-  },
+  twitter: { card: "summary", title, description, images: ["/icon-512.png"] },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Brewscout" },
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
@@ -60,76 +56,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f8f5ee",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const [cafes, asOf] = await Promise.all([getCafes(), getAsOf()]);
   return (
-    <html lang="en" className={`${geistSans.variable} ${fraunces.variable} antialiased`}>
-      <body className="flex min-h-dvh flex-col font-sans bg-paper text-ink selection:bg-accent/20 selection:text-espresso">
-        {/* Global Root Skip Link */}
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-espresso focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-paper focus:shadow-md focus:outline-none focus:ring-2 focus:ring-accent"
-        >
-          Skip to main content
-        </a>
-
-        {/* Editorial Masthead Header */}
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-paper px-2.5 sm:px-6">
-          <div className="flex min-w-0 items-center">
-            <Link
-              href="/"
-              className="group inline-flex min-h-[44px] items-center gap-1.5 sm:gap-2 whitespace-nowrap font-display text-lg sm:text-xl text-espresso tracking-tight transition-opacity hover:opacity-90 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
-            >
-              {/* Compass / Scout Emblem */}
-              <svg
-                className="size-5 shrink-0 text-accent transition-transform duration-300 group-hover:rotate-45"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" opacity="0.3" />
-                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-              </svg>
-              <span className="font-semibold text-espresso">Brewscout</span>
-            </Link>
-          </div>
-
-          <nav aria-label="Main navigation" className="flex shrink-0 items-center gap-1 sm:gap-4 text-[13px] sm:text-sm font-medium">
-            <Link
-              href="/#guides"
-              className="hidden sm:inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
-            >
-              Field Guides
-            </Link>
-            <Link
-              href="/about"
-              className="inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 sm:px-2 text-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
-            >
-              About
-            </Link>
-            <Link
-              href="/explore"
-              className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-full bg-espresso px-2.5 sm:px-3.5 py-2 text-[13px] font-semibold text-paper shadow-2xs hover:bg-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0"
-            >
-              <span>Explorer Map</span>
-              <span aria-hidden="true">→</span>
-            </Link>
-          </nav>
-        </header>
-        <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col min-h-0 focus:outline-none">
+    <html lang="en" className={`${fonts} antialiased`}>
+      <body>
+        <Shell cafes={cafes} asOf={asOf}>
           {children}
-        </main>
+        </Shell>
       </body>
     </html>
   );
