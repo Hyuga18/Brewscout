@@ -46,6 +46,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // The map used to live at /explore. Filters in old links carry over.
+    return [{ source: "/explore", destination: "/", permanent: true }];
+  },
   async headers() {
     return [
       {

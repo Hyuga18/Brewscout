@@ -14,12 +14,12 @@ This is a **personal / portfolio project**. No real-user features (accounts, rev
 
 **In (v1)**
 - Map view + list view, "near me" sorting via browser geolocation
-- Filters: city, tags, price range, open now — synced to the URL
+- Filters: open now, work, open late, view, latte price, city, name, saved — synced to the URL
 - Café detail page
 - Owner (me) edits data via the Supabase dashboard; no admin UI yet
 
 **Out (later)**
-- User accounts, reviews, favorites
+- User accounts, reviews (saved cafés exist, but only in the visitor's browser)
 - Public café submissions
 - Other provinces (Luzon expansion comes after Cavite data is solid)
 
@@ -39,6 +39,8 @@ This is a **personal / portfolio project**. No real-user features (accounts, rev
 2. Manually clean: remove closed/duplicates, fix names, locations, slugs, city
 3. Enrich: hours, price range, tags, photos
 4. Set `status = 'verified'` — **the app only shows verified cafés**
+
+`verified` in the database means *published*. The first 50 cafés were researched online and none has been visited, so the site must never call them verified, hand-checked or visited. Each café page says its details came from the web and shows when they were last checked (`cafes.updated_at`, which moves on any edit to the row).
 
 Priority order for verification: Tagaytay → Silang → Dasmariñas → Imus/Bacoor → rest of Cavite.
 
@@ -78,9 +80,10 @@ All tables have RLS on. Public (anon) can only `select` verified cafés and thei
 
 ## Pages
 
-- `/` — map + list split view with filter bar. Mobile: map on top, list as a bottom sheet.
-- `/cafe/[slug]` — detail: photos (with credits), hours, open-now badge, price range, tags, address, "Directions" link to Google Maps
-- `/about` — optional; how cafés are picked
+- `/` — list on the left, map on the right, both always in step. On a phone the map is on top and the list scrolls under it; a button swaps to a full-screen map, where tapping a pin shows a small card.
+- `/cafe/[slug]` — price and open/closed first, then directions, photos (with credits), what it is good for, hours, address, what nobody has recorded, source and last-checked date, cafés close by. The map stays mounted beside it.
+- `/about` — why the site exists and where the data comes from.
+- `/explore` redirects to `/` and keeps its filters (the map used to live there).
 
 ## Milestones
 
@@ -88,8 +91,8 @@ All tables have RLS on. Public (anon) can only `select` verified cafés and thei
 |---|---|---|
 | 1 | Schema, OSM import script, 20 cafés cleaned | Schema live, 389 cafés imported (unverified), cities filled; verification in progress (`docs/review/`) |
 | 2 | Next.js app: map + list + detail page with real data | Done |
-| 3 | Filters, near me, open now, 50 cafés verified, deployed | Deployed at https://brewscout-hyuga.vercel.app (Vercel, auto-deploys from `master`); 4 cafés provisionally verified, ~46 to go |
-| 4 | Polish, PWA, mobile UX, portfolio README | Not started |
+| 3 | Filters, near me, open now, 50 cafés verified, deployed | Deployed at https://brewscout-peach.vercel.app (Vercel, auto-deploys from `master`); 50 cafés published from web research, none visited yet |
+| 4 | Polish, PWA, mobile UX, portfolio README | Map-first redesign in 1.3.0 (white, near-black, cherry red); 46 cafés still need photos |
 
 ## Existing files
 
@@ -106,18 +109,21 @@ All tables have RLS on. Public (anon) can only `select` verified cafés and thei
 
 ## Next step
 
-Milestone 1 verification, then milestone 2:
-1. Run the migration on a fresh Supabase project, create the `cafe-photos` bucket, run the import, fix any errors
-2. Scaffold the Next.js app (App Router, TypeScript, Tailwind), set up the Supabase client (anon key only on the client)
-3. Build `/` with MapLibre + list using `cafes_near` (fallback: all verified cafés sorted by name when location is denied)
-4. Build `/cafe/[slug]`
+1. Photos: 46 of the 50 cafés have none (`docs/review/photo-sourcing-audit.md` lists where to look).
+2. Visit or message cafés, starting with Tagaytay, and correct prices, hours and tags in the dashboard.
 
 ## App notes
 
-- Next.js 16 with Cache Components: read `node_modules/next/dist/docs/` before changing data fetching. Data functions in `lib/cafes.ts` use `"use cache"` + `cacheLife("minutes")`; anything reading the current time needs `await io()` inside a Suspense boundary.
-- Data is read server-side with the anon key (`SUPABASE_URL`, `SUPABASE_ANON_KEY`); the browser never talks to Supabase. The list uses `cafes_near` with a 100 km radius around Cavite to get every verified café with lat/lng and open-now; filtering and near-me sorting happen client-side.
+- Next.js 16 with Cache Components: read `node_modules/next/dist/docs/` before changing data fetching. Data functions in `lib/cafes.ts` use `"use cache"` + `cacheLife("minutes")`.
+- Data is read server-side with the anon key (`SUPABASE_URL`, `SUPABASE_ANON_KEY`); the browser never talks to Supabase. The list uses `cafes_near` with a 100 km radius around Cavite to get every published café with lat/lng; filtering and near-me sorting happen client-side.
 - Map tiles: OpenFreeMap (`positron` style), no API key. MapLibre's worker is copied into `public/` by `scripts/copy-maplibre-worker.mjs` (runs on `predev`/`prebuild`).
-- Filters live in the URL: `?city=Tagaytay&tags=fast-wifi,outlets&price=150&open=1&sort=near`.
+- `components/Shell.tsx` sits in the root layout and holds the café data, the clock and the one map instance, so the map survives moving between pages. `lib/pin-map.ts` is the plain MapLibre code: colours, pins, and turning crowded price tags into dots.
+- Open/closed is worked out in the browser by `cafeStatus` in `lib/format.ts` and refreshed every minute, because pages are cached. `is_open_now` in SQL is not used by the site.
+- Filters live in the URL: `?q=beans&city=Tagaytay&tags=with-view&price=120&open=1&work=1&late=1&sort=near&saved=1`. Parsing and matching are in `lib/filters.ts`.
+- Tag wording shown to visitors is in `lib/facts.ts`; add a label there when adding a tag.
+- Café pages use the photos in Supabase, and fall back to `lib/cafe-photos.ts` + `public/cafes` when a café has none there. Each photo has its source.
+- Icons: edit `public/icon.svg`, then run `node scripts/generate-icons.mjs`.
+- Next keeps recently visited pages hidden in the DOM, so tests need `:visible` or roles. Playwright runs against the last build on port 3001: build first.
 
 ## Conventions
 
